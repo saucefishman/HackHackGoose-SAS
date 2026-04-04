@@ -181,7 +181,19 @@ function FormContent() {
   };
 
   const uploadsInProgress = photoUploading || audioUploading;
-  const canSubmit = !saving && !uploadsInProgress;
+  const canSubmit = !saving && !uploadsInProgress && !!photoDataUrl && !!audioUrl;
+
+  const disabledReason = saving
+    ? null
+    : uploadsInProgress
+    ? "⬆️ Still uploading..."
+    : !photoDataUrl && !audioUrl
+    ? "📸 Take a photo and 🎙️ record your honk first"
+    : !photoDataUrl
+    ? "📸 Take a photo first"
+    : !audioUrl
+    ? "🎙️ Record your honk first"
+    : null;
 
   const handleSubmit = async () => {
     if (!canSubmit) return;
@@ -345,7 +357,7 @@ function FormContent() {
       {/* Submit */}
       <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.45 }}>
         <GooseButton size="lg" onClick={handleSubmit} disabled={!canSubmit}>
-          {saving ? "Saving... 🪿" : uploadsInProgress ? "Uploading... ⬆️" : "Goose Me! 🪿"}
+          {disabledReason ?? (saving ? "Saving... 🪿" : uploadsInProgress ? "Uploading... ⬆️" : "Goose Me! 🪿")}
         </GooseButton>
       </motion.div>
     </main>
