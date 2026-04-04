@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion } from "framer-motion";
 import GooseSVG from "@/components/GooseSVG";
 import GooseButton from "@/components/GooseButton";
 import { createClient } from "@/lib/supabase/client";
@@ -14,7 +14,6 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
-  const [signedUp, setSignedUp] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -36,7 +35,8 @@ export default function LoginPage() {
       if (error) {
         setError(error.message);
       } else {
-        setSignedUp(true);
+        router.push("/form");
+        router.refresh();
       }
     }
 
@@ -98,36 +98,12 @@ export default function LoginPage() {
           {mode === "signin" ? "🕵️ Identify yourself, goose." : "🪿 Create your goose account."}
         </p>
 
-        <AnimatePresence mode="wait">
-          {signedUp ? (
-            <motion.div
-              key="confirmed"
-              initial={{ opacity: 0, scale: 0.9 }}
-              animate={{ opacity: 1, scale: 1 }}
-              className="text-center flex flex-col items-center gap-3 py-4"
-            >
-              <span className="text-5xl">📬</span>
-              <p className="font-bold text-lg text-dark">Check your email!</p>
-              <p className="text-sm text-dark/60 font-medium">
-                We sent a confirmation link. Click it to activate your goose account.
-              </p>
-              <button
-                onClick={() => { setSignedUp(false); setMode("signin"); }}
-                className="text-sm font-bold underline cursor-pointer mt-2"
-                style={{ color: "#ff1f7d" }}
-              >
-                Back to sign in
-              </button>
-            </motion.div>
-          ) : (
-            <motion.form
-              key="form"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              onSubmit={handleSubmit}
-              className="flex flex-col gap-4"
-            >
+        <motion.form
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          onSubmit={handleSubmit}
+          className="flex flex-col gap-4"
+        >
               <div className="flex flex-col gap-1.5">
                 <label className="font-bold text-sm text-dark">Goose Email 📧</label>
                 <input
@@ -181,9 +157,7 @@ export default function LoginPage() {
                   {mode === "signin" ? "Sign up" : "Sign in"}
                 </button>
               </p>
-            </motion.form>
-          )}
-        </AnimatePresence>
+        </motion.form>
       </motion.div>
     </main>
   );

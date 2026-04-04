@@ -19,6 +19,7 @@ export default function NavBar() {
 
     const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
       setUser(session?.user ?? null);
+      if (session?.user) setSigningOut(false);
     });
 
     return () => listener.subscription.unsubscribe();

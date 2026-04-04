@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useRef, useCallback, useEffect } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import { Mic, MicOff, Camera, RotateCcw } from "lucide-react";
 import GooseButton from "@/components/GooseButton";
@@ -14,6 +14,7 @@ const MAX_RECORDING_SECONDS = 30;
 
 export default function FormPage() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const userIdRef = useRef<string | null>(null);
 
   // Photo state
@@ -26,6 +27,7 @@ export default function FormPage() {
 
   // Portrait state (from main branch)
   const [goosePortraitUrl, setGoosePortraitUrl] = useState<string | null>(null);
+  const [portraitIssue, setPortraitIssue] = useState<"no_human" | null>(null);
   const [goosePortraitLoading, setGoosePortraitLoading] = useState(false);
   const [goosePortraitError, setGoosePortraitError] = useState<string | null>(null);
   const [gooseImgStorageUrl, setGooseImgStorageUrl] = useState<string | null>(null);
@@ -46,10 +48,21 @@ export default function FormPage() {
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
-    createClient().auth.getUser().then(({ data }) => {
-      userIdRef.current = data.user?.id ?? null;
+    const supabase = createClient();
+    supabase.auth.getUser().then(async ({ data }) => {
+      const userId = data.user?.id ?? null;
+      userIdRef.current = userId;
+      if (!userId) return;
+      const { data: profile } = await supabase
+        .from("profiles")
+        .select("personality")
+        .eq("user_id", userId)
+        .single();
+      if (profile?.personality && searchParams.get("redo") !== "true") {
+        router.replace("/profile");
+      }
     });
-  }, []);
+  }, [router]);
 
   useEffect(() => {
     if (recording && secondsLeft <= 0) {
@@ -74,6 +87,7 @@ export default function FormPage() {
     portraitAbortRef.current = ac;
     setGoosePortraitLoading(true);
     setGoosePortraitError(null);
+    setPortraitIssue(null);
     setGoosePortraitUrl(null);
     try {
       const res = await fetch("/api/goose-portrait", {
@@ -82,13 +96,26 @@ export default function FormPage() {
         body: JSON.stringify({ image: imageDataUrl }),
         signal: ac.signal,
       });
-      const data = (await res.json()) as { imageDataUrl?: string; error?: string; hint?: string };
+      const data = (await res.json()) as {
+        imageDataUrl?: string;
+        error?: string;
+        hint?: string;
+        code?: string;
+      };
       if (!res.ok) {
-        const hint = data.hint ? ` ${data.hint}` : "";
-        throw new Error((data.error || `Request failed (${res.status})`) + hint);
+        if (!ac.signal.aborted) {
+          const hint = data.hint ? ` ${data.hint}` : "";
+          setGoosePortraitError((data.error || `Request failed (${res.status})`) + hint);
+          setPortraitIssue(data.code === "NO_HUMAN" ? "no_human" : "generic");
+        }
+        return;
       }
       if (typeof data.imageDataUrl !== "string" || !data.imageDataUrl) {
-        throw new Error("No image returned from the server.");
+        if (!ac.signal.aborted) {
+          setGoosePortraitError("No image returned from the server.");
+          setPortraitIssue("generic");
+        }
+        return;
       }
       if (!ac.signal.aborted) {
         setGoosePortraitUrl(data.imageDataUrl);
@@ -108,6 +135,7 @@ export default function FormPage() {
       if (e instanceof Error && e.name === "AbortError") return;
       if (!ac.signal.aborted) {
         setGoosePortraitError(e instanceof Error ? e.message : "Could not generate goose portrait.");
+        setPortraitIssue("generic");
       }
     } finally {
       if (!ac.signal.aborted) setGoosePortraitLoading(false);
@@ -157,6 +185,7 @@ export default function FormPage() {
     portraitAbortRef.current?.abort();
     setGoosePortraitUrl(null);
     setGoosePortraitError(null);
+    setPortraitIssue(null);
     setGoosePortraitLoading(false);
     setPhotoDataUrl(null);
     setPhotoStorageUrl(null);
@@ -304,6 +333,11 @@ export default function FormPage() {
                 <Camera size={16} className="inline mr-2" />Open Camera
               </GooseButton>
             )
+          ) : portraitIssue === "no_human" && !goosePortraitLoading ? (
+            <GooseButton onClick={retakePhoto} size="md" variant="primary">
+              <Camera size={16} className="inline mr-2" />
+              Rescan my face
+            </GooseButton>
           ) : (
             <GooseButton onClick={retakePhoto} size="md" variant="secondary">
               <RotateCcw size={14} className="inline mr-2" />Retake
@@ -318,8 +352,18 @@ export default function FormPage() {
 
           {photoDataUrl && goosePortraitLoading && (
             <p className="text-sm font-bold text-center animate-pulse" style={{ color: "#c04bff" }}>
-              🪿 Making your goose look-alike…
+              🪿 Checking your photo and creating your goose…
             </p>
+          )}
+
+          {photoDataUrl && !goosePortraitLoading && portraitIssue === "no_human" && (
+            <p className="text-sm font-bold text-center" style={{ color: "#d97706" }}>
+              ⚠️ No face detected — rescan your face to continue
+            </p>
+          )}
+
+          {photoDataUrl && !goosePortraitLoading && portraitIssue !== "no_human" && !goosePortraitError && (
+            <p className="text-sm font-bold" style={{ color: "#ff1f7d" }}>✅ Photo captured!</p>
           )}
 
           {photoDataUrl && goosePortraitError && (
