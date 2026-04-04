@@ -6,6 +6,7 @@ import { motion } from "framer-motion";
 import GooseSVG from "@/components/GooseSVG";
 import GooseButton from "@/components/GooseButton";
 import HonkPlayer from "@/components/HonkPlayer";
+import SurvivalMeter from "@/components/SurvivalMeter";
 import { createClient } from "@/lib/supabase/client";
 import type { GoosePersonality } from "@/app/api/analyze-audio/route";
 
@@ -118,29 +119,23 @@ export default function ProfilePage() {
           className="text-center w-full"
         >
           {editingName ? (
-            <form
-              onSubmit={(e) => { e.preventDefault(); saveName(name); }}
-              className="flex flex-col items-center gap-3"
-            >
+            <div className="flex flex-col items-center gap-2">
               <input
                 type="text"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
+                onBlur={() => saveName(name)}
+                onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }}
                 placeholder="What's your goose name?"
                 autoFocus
                 maxLength={40}
                 className="text-center text-2xl w-full max-w-xs"
                 style={{ fontFamily: "var(--font-lilita), Impact, sans-serif", color: "#c04bff" }}
               />
-              <button
-                type="submit"
-                disabled={nameSaving || !name.trim()}
-                className="text-sm font-bold px-5 py-2 rounded-xl cursor-pointer"
-                style={{ background: "#c04bff", border: "2.5px solid #1a1a1a", boxShadow: "3px 3px 0 #1a1a1a", color: "white", opacity: nameSaving || !name.trim() ? 0.5 : 1 }}
-              >
-                {nameSaving ? "Saving..." : "Set My Goose Name 🪿"}
-              </button>
-            </form>
+              <p className="text-xs text-dark/40 font-medium">
+                {nameSaving ? "Saving..." : "Press Enter or click away to save"}
+              </p>
+            </div>
           ) : (
             <div className="flex items-center justify-center gap-2">
               <h2
@@ -225,6 +220,9 @@ export default function ProfilePage() {
           </div>
         </motion.div>
 
+        {/* Survival meter */}
+        {personality && <SurvivalMeter personality={personality} />}
+
         {/* Honk player */}
         <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.45 }}>
           <HonkPlayer audioUrl={audioUrl} label="Play My Honk 🔊" />
@@ -241,7 +239,10 @@ export default function ProfilePage() {
             ↩ Redo
           </GooseButton>
           <GooseButton onClick={() => router.push("/matches")}>
-            Find My Flock →
+            Swipe 🪿
+          </GooseButton>
+          <GooseButton onClick={() => router.push("/flock")}>
+            My Flock 💚
           </GooseButton>
           <GooseButton onClick={() => router.push("/messages")}>
             Honk Inbox 🪿

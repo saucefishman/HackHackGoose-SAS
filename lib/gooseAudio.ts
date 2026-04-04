@@ -5,7 +5,9 @@
  * Returns a WAV Blob ready for URL.createObjectURL().
  */
 
-const GOOSE_SOUND = "/sounds/423346__kinoton__canada-geese-honks.wav";
+import { SOUNDS } from "./sounds";
+
+const GOOSE_SOUND = SOUNDS.gooseHonk;
 
 /**
  * Full pipeline: ElevenLabs speech-to-speech → old pitch/rate warp algorithm.
