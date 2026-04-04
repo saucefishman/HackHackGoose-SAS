@@ -39,8 +39,6 @@ export default function ChatPage() {
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const chunksRef = useRef<Blob[]>([]);
   const bottomRef = useRef<HTMLDivElement | null>(null);
-  // stable ref so cleanup always has the channel name even if load() hasn't finished
-  const channelNameRef = useRef<string | null>(null);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -48,16 +46,16 @@ export default function ChatPage() {
 
   useEffect(() => {
     const supabase = createClient();
+    let channel: ReturnType<typeof supabase.channel> | null = null;
+    let cleanedUp = false;
 
     async function load() {
       const { data: { user } } = await supabase.auth.getUser();
+      if (cleanedUp) return;
       if (!user) { router.push("/login"); return; }
 
       const userId = user.id;
       setMyId(userId);
-
-      const channelName = `chat-${[userId, recipientId].sort().join("-")}`;
-      channelNameRef.current = channelName;
 
       const [{ data: partnerData }, { data: msgData }] = await Promise.all([
         supabase.from("profiles").select("user_id, name, goose_img").eq("user_id", recipientId).single(),
@@ -70,12 +68,13 @@ export default function ChatPage() {
           .order("created_at"),
       ]);
 
+      if (cleanedUp) return;
       setPartner(partnerData ?? null);
       setMessages(msgData ?? []);
       setLoading(false);
 
-      supabase
-        .channel(channelName)
+      channel = supabase.channel(`chat-${[userId, recipientId].sort().join("-")}-${Date.now()}`);
+      channel
         .on(
           "postgres_changes",
           {
@@ -87,7 +86,9 @@ export default function ChatPage() {
           (payload) => {
             const msg = payload.new as Message;
             if (msg.sender_id !== recipientId) return;
-            setMessages((prev) => [...prev, msg]);
+            setMessages((prev) =>
+              prev.some((m) => m.id === msg.id) ? prev : [...prev, msg]
+            );
           }
         )
         .subscribe();
@@ -96,9 +97,8 @@ export default function ChatPage() {
     load();
 
     return () => {
-      if (channelNameRef.current) {
-        supabase.channel(channelNameRef.current).unsubscribe();
-      }
+      cleanedUp = true;
+      if (channel) supabase.removeChannel(channel);
     };
   }, [router, recipientId]);
 
@@ -264,9 +264,10 @@ export default function ChatPage() {
         )}
 
         <motion.button
-          onPointerDown={() => void startRecording()}
-          onPointerUp={() => void stopAndSend()}
-          onPointerLeave={() => void stopAndSend()}
+          onClick={() => {
+            if (recordState === "idle") void startRecording();
+            else if (recordState === "recording") void stopAndSend();
+          }}
           animate={
             recordState === "recording"
               ? { scale: [1, 1.08, 1], background: ["#ff1f7d", "#ff6b00", "#ff1f7d"] }
@@ -281,12 +282,12 @@ export default function ChatPage() {
             boxShadow: "4px 4px 0 #1a1a1a",
           }}
         >
-          {recordState === "processing" ? "⏳" : "🎙️"}
+          {recordState === "processing" ? "⏳" : recordState === "recording" ? "⏹️" : "🎙️"}
         </motion.button>
 
         <p className="text-xs font-semibold" style={{ color: "#1a1a1a60" }}>
-          {recordState === "idle" && "hold to honk"}
-          {recordState === "recording" && "release to send"}
+          {recordState === "idle" && "tap to record"}
+          {recordState === "recording" && "tap to send"}
           {recordState === "processing" && "sending..."}
         </p>
       </div>

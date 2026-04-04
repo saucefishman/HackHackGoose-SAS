@@ -40,9 +40,11 @@ export default function MatchesPage() {
   useEffect(() => {
     const supabase = createClient();
     let channel: ReturnType<typeof supabase.channel> | null = null;
+    let cleanedUp = false;
 
     async function load() {
       const { data: { user } } = await supabase.auth.getUser();
+      if (cleanedUp) return;
       if (!user) { router.push("/login"); return; }
       setMyUserId(user.id);
 
@@ -59,13 +61,13 @@ export default function MatchesPage() {
           .eq("direction", "like"),
       ]);
 
+      if (cleanedUp) return;
       myLikesRef.current = new Set((myLikes ?? []).map((r) => r.swiped_id as string));
       setProfiles(profileData ?? []);
       setLoading(false);
 
       // Realtime: someone liked me → check if it's mutual → notify
-      // Channel name includes userId to avoid StrictMode double-subscribe collisions
-      channel = supabase.channel(`incoming-likes-${user.id}`);
+      channel = supabase.channel(`incoming-likes-${user.id}-${Date.now()}`);
       channel
         .on(
           "postgres_changes",
@@ -95,6 +97,7 @@ export default function MatchesPage() {
     load();
 
     return () => {
+      cleanedUp = true;
       if (channel) supabase.removeChannel(channel);
     };
   }, [router]);

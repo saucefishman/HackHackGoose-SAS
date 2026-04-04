@@ -18,39 +18,49 @@ export default function MessagesPage() {
   const [matches, setMatches] = useState<Match[]>([]);
   const [loading, setLoading] = useState(true);
 
+  console.log("[messages] component rendered");
+
   useEffect(() => {
+    console.log("[messages] useEffect fired");
     async function load() {
       const supabase = createClient();
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) { router.push("/login"); return; }
 
       const myId = user.id;
+      console.log("[messages] my id:", myId);
 
-      const { data: iLiked } = await supabase
+      const { data: iLiked, error: e1 } = await supabase
         .from("swipes")
         .select("swiped_id")
         .eq("swiper_id", myId)
         .eq("direction", "like");
 
+      console.log("[messages] I liked:", iLiked, "error:", e1);
+
       const iLikedIds = (iLiked ?? []).map((r) => r.swiped_id as string);
 
-      if (iLikedIds.length === 0) { setLoading(false); return; }
+      if (iLikedIds.length === 0) { console.log("[messages] bailed: I liked nobody"); setLoading(false); return; }
 
-      const { data: likedMe } = await supabase
+      const { data: likedMe, error: e2 } = await supabase
         .from("swipes")
         .select("swiper_id")
         .in("swiper_id", iLikedIds)
         .eq("swiped_id", myId)
         .eq("direction", "like");
 
+      console.log("[messages] liked me back:", likedMe, "error:", e2);
+
       const mutualIds = (likedMe ?? []).map((r) => r.swiper_id as string);
 
-      if (mutualIds.length === 0) { setLoading(false); return; }
+      if (mutualIds.length === 0) { console.log("[messages] bailed: no mutual likes"); setLoading(false); return; }
 
-      const { data: profiles } = await supabase
+      const { data: profiles, error: e3 } = await supabase
         .from("profiles")
         .select("user_id, name, goose_img")
         .in("user_id", mutualIds);
+
+      console.log("[messages] mutual profiles:", profiles, "error:", e3);
 
       setMatches(profiles ?? []);
       setLoading(false);

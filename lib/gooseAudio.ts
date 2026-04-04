@@ -17,7 +17,8 @@ const GOOSE_SOUND = "/sounds/423346__kinoton__canada-geese-honks.wav";
 export async function goosifyAudioFull(userBlob: Blob, voiceId?: string): Promise<Blob> {
   // Step 1: ElevenLabs speech-to-speech via API route
   const form = new FormData();
-  form.append("audio", userBlob, "input.wav");
+  const ext = userBlob.type.includes("webm") ? "webm" : userBlob.type.includes("mp4") ? "mp4" : "wav";
+  form.append("audio", userBlob, `input.${ext}`);
   if (voiceId) form.append("voiceId", voiceId);
 
   const res = await fetch("/api/goosify-audio", { method: "POST", body: form });
