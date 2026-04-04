@@ -6,30 +6,44 @@ import { motion } from "framer-motion";
 import GooseSVG from "@/components/GooseSVG";
 import GooseButton from "@/components/GooseButton";
 import HonkPlayer from "@/components/HonkPlayer";
+import { createClient } from "@/lib/supabase/client";
+import type { GoosePersonality } from "@/app/api/analyze-audio/route";
 
-const interests = [
-  "Bread crumbs 🍞",
-  "Aggressive waddling 🚶",
-  "Hissing at joggers 😤",
-  "Pond politics 🏛️",
-  "Migration influencing ✈️",
-];
-
-const INTEREST_COLORS = ["#ff1f7d", "#ff6b00", "#ffe600", "#8aff3c", "#00c8ff"];
-
-const personality =
-  "A chaotic yet loveable goose with a honk that can shatter glass and a waddle that commands respect. Known for surprising picnickers and questioning authority. Fluent in honk.";
+const INTEREST_COLORS = ["#ff1f7d", "#ff6b00", "#ffe600", "#8aff3c", "#00c8ff", "#c04bff"];
 
 export default function ProfilePage() {
   const router = useRouter();
   const [goosePortraitUrl, setGoosePortraitUrl] = useState<string | null>(null);
   const [audioUrl, setAudioUrl] = useState<string | null>(null);
+  const [personality, setPersonality] = useState<GoosePersonality | null>(null);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     if (typeof window !== "undefined") {
       setGoosePortraitUrl(sessionStorage.getItem("goose_portrait") || null);
       setAudioUrl(sessionStorage.getItem("goose_audio") || null);
     }
+
+    async function fetchProfile() {
+      const supabase = createClient();
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) { setLoading(false); return; }
+
+      const { data, error } = await supabase
+        .from("profiles")
+        .select("personality")
+        .eq("user_id", user.id)
+        .single();
+
+      if (error) {
+        console.error("Failed to fetch profile:", error.message);
+      } else if (data?.personality) {
+        setPersonality(data.personality as GoosePersonality);
+      }
+      setLoading(false);
+    }
+
+    fetchProfile();
   }, []);
 
   return (
@@ -105,7 +119,28 @@ export default function ProfilePage() {
           style={{ rotate: "0.8deg" } as React.CSSProperties}
         >
           <h3 className="font-bold text-dark mb-2 text-sm uppercase tracking-wide">🧠 Goose Personality</h3>
-          <p className="text-dark/80 text-sm leading-relaxed">{personality}</p>
+          {loading ? (
+            <p className="text-dark/40 text-sm italic">Consulting the gay geese council...</p>
+          ) : personality ? (
+            <>
+              <p className="text-dark/80 text-sm leading-relaxed font-medium mb-2">{personality.vibe}</p>
+              <div className="flex flex-wrap gap-1.5 mt-2">
+                {personality.personalityTraits.map((trait, i) => (
+                  <span
+                    key={trait}
+                    className="px-2 py-0.5 text-xs font-bold text-dark rounded-full"
+                    style={{ background: INTEREST_COLORS[i % INTEREST_COLORS.length], border: "2px solid #1a1a1a" }}
+                  >
+                    {trait}
+                  </span>
+                ))}
+              </div>
+            </>
+          ) : (
+            <p className="text-dark/80 text-sm leading-relaxed">
+              A chaotic yet loveable goose. Fluent in honk.
+            </p>
+          )}
         </motion.div>
 
         {/* Interests */}
@@ -117,20 +152,26 @@ export default function ProfilePage() {
         >
           <h3 className="font-bold text-dark mb-3 text-sm uppercase tracking-wide">🎯 Interests</h3>
           <div className="flex flex-wrap gap-2">
-            {interests.map((interest, i) => (
-              <motion.span
-                key={interest}
-                whileHover={{ scale: 1.08, rotate: -3 }}
-                className="px-3 py-1.5 text-sm font-bold text-dark rounded-full cursor-default"
-                style={{
-                  background: INTEREST_COLORS[i],
-                  border: "2.5px solid #1a1a1a",
-                  boxShadow: "3px 3px 0 #1a1a1a",
-                }}
-              >
-                {interest}
-              </motion.span>
-            ))}
+            {loading ? (
+              <p className="text-dark/40 text-sm italic">Hatching your interests...</p>
+            ) : personality?.interests?.length ? (
+              personality.interests.map((interest, i) => (
+                <motion.span
+                  key={interest}
+                  whileHover={{ scale: 1.08, rotate: -3 }}
+                  className="px-3 py-1.5 text-sm font-bold text-dark rounded-full cursor-default"
+                  style={{
+                    background: INTEREST_COLORS[i % INTEREST_COLORS.length],
+                    border: "2.5px solid #1a1a1a",
+                    boxShadow: "3px 3px 0 #1a1a1a",
+                  }}
+                >
+                  {interest}
+                </motion.span>
+              ))
+            ) : (
+              <p className="text-dark/40 text-sm italic">No interests found — try re-recording your honk.</p>
+            )}
           </div>
         </motion.div>
 
