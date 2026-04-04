@@ -11,26 +11,59 @@ const messages = [
   "Applying beak...",
   "Fluffing your tail...",
   "Calibrating waddle...",
+  "Reading your honk energy...",
+  "Consulting the gay geese council...",
   "We're generating your goose profile now...",
 ];
 
 export default function HatchingPage() {
   const router = useRouter();
   const [messageIndex, setMessageIndex] = useState(0);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     const interval = setInterval(() => {
       setMessageIndex((i) => (i + 1) % messages.length);
     }, 700);
 
-    const timeout = setTimeout(() => {
-      clearInterval(interval);
-      router.push("/profile");
-    }, 4200);
+    async function analyzeAndNavigate() {
+      try {
+        const audioUrl = sessionStorage.getItem("goose_audio");
+
+        if (audioUrl) {
+          // Fetch the blob from the blob URL captured in the form page
+          const audioBlob = await fetch(audioUrl).then((r) => r.blob());
+
+          const formData = new FormData();
+          formData.append("audio", audioBlob, "honk.webm");
+
+          const res = await fetch("/api/analyze-audio", {
+            method: "POST",
+            body: formData,
+          });
+
+          if (res.ok) {
+            const { personality } = await res.json();
+            sessionStorage.setItem("goose_personality", JSON.stringify(personality));
+          } else {
+            const body = await res.json().catch(() => ({}));
+            console.error("Audio analysis failed:", body.error, body.detail);
+            setError(body.error ?? "Something went wrong honk-wise.");
+          }
+        }
+      } catch (err) {
+        console.error("Hatching error:", err);
+        // Don't block navigation — proceed even if analysis fails
+      } finally {
+        clearInterval(interval);
+        router.push("/profile");
+      }
+    }
+
+    analyzeAndNavigate();
 
     return () => {
       clearInterval(interval);
-      clearTimeout(timeout);
     };
   }, [router]);
 
@@ -63,6 +96,13 @@ export default function HatchingPage() {
           </motion.p>
         </AnimatePresence>
       </div>
+
+      {/* Error (non-blocking) */}
+      {error && (
+        <p className="text-red-300 text-sm text-center max-w-xs">
+          Honk analysis stumbled: {error} — proceeding with a mystery goose.
+        </p>
+      )}
 
       {/* Progress dots */}
       <div className="flex gap-2">
