@@ -39,6 +39,6 @@ export async function upsertProfile(
     photo_url: photoUrl,
     audio_url: audioUrl,
     updated_at: new Date().toISOString(),
-  });
+  }, { onConflict: "user_id" });
   if (error) throw error;
 }
