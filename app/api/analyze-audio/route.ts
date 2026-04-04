@@ -69,7 +69,7 @@ export async function POST(request: NextRequest) {
   }
 
   const audioFile = formData.get("audio");
-  const username = (formData.get("username") as string | null) ?? "";
+  const accessToken = (formData.get("accessToken") as string | null) ?? "";
   const photoDataUrl = (formData.get("photoDataUrl") as string | null) ?? "";
 
   if (!audioFile || !(audioFile instanceof Blob)) {
@@ -159,21 +159,28 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  // Persist to Supabase — upsert so re-submissions update the existing row
+  // Authenticate as the calling user so RLS allows the write
   const supabase = await createClient();
+  if (accessToken) {
+    await supabase.auth.setSession({ access_token: accessToken, refresh_token: "" });
+  }
+
+  const { data: { user } } = await supabase.auth.getUser();
+
   const { error: dbError } = await supabase.from("goose_profiles").upsert(
     {
-      username: username || null,
+      user_id: user?.id ?? null,
       photo_data_url: photoDataUrl || null,
       personality,
     },
-    { onConflict: "username" }
+    { onConflict: "user_id" }
   );
 
   if (dbError) {
-    console.error("Supabase upsert failed:", dbError.message);
-    // Non-fatal — still return the personality so the app can continue
+    console.error("Supabase upsert failed:", dbError.message, dbError.details, dbError.hint);
+    return Response.json({ personality, dbError: dbError.message });
   }
 
+  console.log("Supabase upsert succeeded for user:", user?.id ?? "(unauthenticated)");
   return Response.json({ personality });
 }

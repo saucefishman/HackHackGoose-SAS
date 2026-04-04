@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import GooseRunning from "@/components/GooseRunning";
+import { createClient } from "@/lib/supabase/client";
 
 const messages = [
   "Counting your feathers...",
@@ -35,8 +36,12 @@ export default function HatchingPage() {
     async function analyzeAndNavigate() {
       try {
         const audioUrl = sessionStorage.getItem("goose_audio");
-        const username = sessionStorage.getItem("goose_username") ?? "";
         const photoDataUrl = sessionStorage.getItem("goose_photo") ?? "";
+
+        // Get the auth session so the route can write as this user
+        const supabase = createClient();
+        const { data: { session } } = await supabase.auth.getSession();
+        const accessToken = session?.access_token ?? "";
 
         if (audioUrl) {
           // Fetch the blob from the blob URL captured in the form page
@@ -44,7 +49,7 @@ export default function HatchingPage() {
 
           const formData = new FormData();
           formData.append("audio", audioBlob, "honk.webm");
-          formData.append("username", username);
+          formData.append("accessToken", accessToken);
           formData.append("photoDataUrl", photoDataUrl);
 
           const res = await fetch("/api/analyze-audio", {
