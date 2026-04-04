@@ -13,7 +13,7 @@ const ROOM_W = 640;
 const ROOM_H = 400;
 const AVATAR_R = 26;
 const COLLISION_DIST = AVATAR_R * 2 + 6;
-const BASE_SPEED = 1.3;
+const DEFAULT_SPEED = 1.3;
 const TICK_MS = 50;
 const BASE_DT = 0.05; // sim-seconds per physics step
 const SIM_DURATION = 90; // total sim-seconds
@@ -69,11 +69,20 @@ function pairKey(a: string, b: string) {
 const OUTCOME_EMOJI = { positive: "💚", negative: "💔", neutral: "😐" } as const;
 const OUTCOME_COLOR = { positive: "#8aff3c", negative: "#ff1f7d", neutral: "#bbb" } as const;
 
+/** Suggest a wander speed inversely scaled to participant density. */
+function autoSpeed(n: number) {
+  return parseFloat((DEFAULT_SPEED * Math.sqrt(10 / Math.max(n, 1))).toFixed(2));
+}
+
 // ── Main Component ─────────────────────────────────────────────────────────────
 export default function SimulationPage() {
   const router = useRouter();
-  const [phase, setPhase] = useState<"loading" | "running" | "ended">("loading");
+  const [phase, setPhase] = useState<"loading" | "config" | "running" | "ended">("loading");
   const [profiles, setProfiles] = useState<InternalGoose[]>([]);
+  const allProfilesRef = useRef<InternalGoose[]>([]);
+  const [configCount, setConfigCount] = useState(10);
+  const [configSpeed, setConfigSpeed] = useState(DEFAULT_SPEED);
+  const wanderSpeedRef = useRef(DEFAULT_SPEED);
   const [snap, setSnap] = useState<DisplaySnap[]>([]);
   const [log, setLog] = useState<LogEntry[]>([]);
   const [timeLeft, setTimeLeft] = useState(SIM_DURATION);
@@ -83,6 +92,7 @@ export default function SimulationPage() {
   const [emojiBursts, setEmojiBursts] = useState<EmojiBurst[]>([]);
 
   // Mutable physics refs — never trigger re-renders
+  const myUserIdRef = useRef<string | null>(null);
   const goosesRef = useRef<InternalGoose[]>([]);
   const stepRef = useRef(0);
   const speedRef = useRef(1);
@@ -103,6 +113,7 @@ export default function SimulationPage() {
         router.push("/login");
         return;
       }
+      myUserIdRef.current = user.id;
 
       const [{ data: others }, { data: me }] = await Promise.all([
         supabase
@@ -130,30 +141,21 @@ export default function SimulationPage() {
         ...((others ?? []) as RawProfile[]),
       ];
 
-      const geese: InternalGoose[] = raw.map((p, i) => {
-        const angle = Math.random() * 2 * Math.PI;
-        const margin = AVATAR_R + 20;
-        return {
-          user_id: p.user_id,
-          name: p.name ?? `Goose ${i + 1}`,
-          goose_img: p.goose_img,
-          personality: (p.personality as GoosePersonality) ?? null,
-          pos: {
-            x: margin + Math.random() * (ROOM_W - margin * 2),
-            y: margin + Math.random() * (ROOM_H - margin * 2),
-          },
-          vel: {
-            vx: Math.cos(angle) * BASE_SPEED,
-            vy: Math.sin(angle) * BASE_SPEED,
-          },
-          inConversation: false,
-        };
-      });
+      const geese: InternalGoose[] = raw.map((p, i) => ({
+        user_id: p.user_id,
+        name: p.name ?? `Goose ${i + 1}`,
+        goose_img: p.goose_img,
+        personality: (p.personality as GoosePersonality) ?? null,
+        pos: { x: 0, y: 0 },
+        vel: { vx: 0, vy: 0 },
+        inConversation: false,
+      }));
 
-      goosesRef.current = geese;
-      setProfiles(geese);
-      setSnap(geese.map((g) => ({ x: g.pos.x, y: g.pos.y, inConversation: false })));
-      setPhase("running");
+      allProfilesRef.current = geese;
+      const defaultCount = Math.min(geese.length, 10);
+      setConfigCount(defaultCount);
+      setConfigSpeed(parseFloat(autoSpeed(defaultCount).toFixed(2)));
+      setPhase("config");
     }
     load();
   }, [router]);
@@ -337,9 +339,9 @@ export default function SimulationPage() {
       }
       // Clamp speed
       const spd = Math.sqrt(g.vel.vx * g.vel.vx + g.vel.vy * g.vel.vy);
-      if (spd > 0 && (spd > BASE_SPEED * 1.5 || spd < BASE_SPEED * 0.6)) {
-        g.vel.vx = (g.vel.vx / spd) * BASE_SPEED;
-        g.vel.vy = (g.vel.vy / spd) * BASE_SPEED;
+      if (spd > 0 && (spd > wanderSpeedRef.current * 1.5 || spd < wanderSpeedRef.current * 0.6)) {
+        g.vel.vx = (g.vel.vx / spd) * wanderSpeedRef.current;
+        g.vel.vy = (g.vel.vy / spd) * wanderSpeedRef.current;
       }
     }
 
@@ -369,10 +371,10 @@ export default function SimulationPage() {
         const len = dist || 1;
         const nx = dx / len;
         const ny = dy / len;
-        a.vel.vx = -nx * BASE_SPEED;
-        a.vel.vy = -ny * BASE_SPEED;
-        b.vel.vx = nx * BASE_SPEED;
-        b.vel.vy = ny * BASE_SPEED;
+        a.vel.vx = -nx * wanderSpeedRef.current;
+        a.vel.vy = -ny * wanderSpeedRef.current;
+        b.vel.vx = nx * wanderSpeedRef.current;
+        b.vel.vy = ny * wanderSpeedRef.current;
 
         void triggerConversation(i, j);
       }
@@ -409,6 +411,38 @@ export default function SimulationPage() {
 
     return () => clearInterval(interval);
   }, [phase, stepPhysics]);
+
+  // ── Start simulation from config ─────────────────────────────────────────────
+  function startSimulation() {
+    wanderSpeedRef.current = configSpeed;
+    const selected = allProfilesRef.current.slice(0, configCount).map((p, i) => {
+      const angle = Math.random() * 2 * Math.PI;
+      const margin = AVATAR_R + 20;
+      return {
+        ...p,
+        pos: {
+          x: margin + Math.random() * (ROOM_W - margin * 2),
+          y: margin + Math.random() * (ROOM_H - margin * 2),
+        },
+        vel: { vx: Math.cos(angle) * configSpeed, vy: Math.sin(angle) * configSpeed },
+        inConversation: false,
+        name: p.name ?? `Goose ${i + 1}`,
+      };
+    });
+    goosesRef.current = selected;
+    setProfiles(selected);
+    setSnap(selected.map((g) => ({ x: g.pos.x, y: g.pos.y, inConversation: false })));
+    stepRef.current = 0;
+    speedRef.current = 1;
+    setSpeed(1);
+    setLog([]);
+    logRef.current = [];
+    scoresRef.current = new Map();
+    countsRef.current = new Map();
+    cooldownsRef.current = new Map();
+    activeCRef.current = 0;
+    setPhase("running");
+  }
 
   // ── Controls ─────────────────────────────────────────────────────────────────
   function handleSpeedToggle() {
@@ -511,6 +545,75 @@ export default function SimulationPage() {
         </div>
       )}
 
+      {/* ── Config ── */}
+      {phase === "config" && (
+        <div className="flex-1 flex items-center justify-center p-6">
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="w-full max-w-sm flex flex-col gap-6 rounded-3xl p-8"
+            style={{ background: "#fffbee", border: "4px solid #1a1a1a", boxShadow: "8px 8px 0 #1a1a1a" }}
+          >
+            <h2 className="text-2xl text-center" style={{ fontFamily: "var(--font-lilita)", color: "#c04bff" }}>
+              Simulation Settings
+            </h2>
+
+            {/* Participant count */}
+            <div className="flex flex-col gap-2">
+              <div className="flex justify-between items-baseline">
+                <label className="text-sm font-bold uppercase tracking-wide">🪿 Participants</label>
+                <span className="text-2xl font-black" style={{ fontFamily: "var(--font-lilita)", color: "#ff1f7d" }}>
+                  {configCount}
+                </span>
+              </div>
+              <input
+                type="range"
+                min={2}
+                max={allProfilesRef.current.length}
+                value={configCount}
+                onChange={(e) => {
+                  const n = Number(e.target.value);
+                  setConfigCount(n);
+                  setConfigSpeed(autoSpeed(n));
+                }}
+                className="w-full accent-pink-500 cursor-pointer"
+              />
+              <div className="flex justify-between text-xs text-dark/40 font-semibold">
+                <span>2</span><span>{allProfilesRef.current.length}</span>
+              </div>
+            </div>
+
+            {/* Wander speed */}
+            <div className="flex flex-col gap-2">
+              <div className="flex justify-between items-baseline">
+                <label className="text-sm font-bold uppercase tracking-wide">💨 Wander Speed</label>
+                <span className="text-2xl font-black" style={{ fontFamily: "var(--font-lilita)", color: "#ff6b00" }}>
+                  {configSpeed.toFixed(1)}
+                </span>
+              </div>
+              <input
+                type="range"
+                min={0.4}
+                max={3.5}
+                step={0.1}
+                value={configSpeed}
+                onChange={(e) => setConfigSpeed(Number(e.target.value))}
+                className="w-full accent-orange-400 cursor-pointer"
+              />
+              <div className="flex justify-between text-xs text-dark/40 font-semibold">
+                <span>slow</span>
+                <span className="opacity-60 text-xs">auto-suggested</span>
+                <span>fast</span>
+              </div>
+            </div>
+
+            <GooseButton onClick={startSimulation} size="lg" className="w-full justify-center">
+              Start Simulation 🪿
+            </GooseButton>
+          </motion.div>
+        </div>
+      )}
+
       {/* ── Running ── */}
       {phase === "running" && (
         <div className="flex-1 flex flex-col lg:flex-row overflow-hidden min-h-0">
@@ -551,6 +654,7 @@ export default function SimulationPage() {
               {profiles.map((goose, i) => {
                 const s = snap[i];
                 if (!s) return null;
+                const isMe = goose.user_id === myUserIdRef.current;
                 return (
                   <motion.div
                     key={goose.user_id}
@@ -559,6 +663,13 @@ export default function SimulationPage() {
                     transition={{ type: "tween", ease: "linear", duration: 0.05 }}
                     style={{ width: AVATAR_R * 2, height: AVATAR_R * 2 }}
                   >
+                    {/* "YOU" glow ring for the current user */}
+                    {isMe && !s.inConversation && (
+                      <div
+                        className="absolute inset-0 rounded-full animate-ping"
+                        style={{ background: "#ffe600", opacity: 0.4 }}
+                      />
+                    )}
                     {/* Pulse ring during conversation */}
                     {s.inConversation && (
                       <div
@@ -570,9 +681,11 @@ export default function SimulationPage() {
                     <div
                       className="absolute inset-0 rounded-full overflow-hidden"
                       style={{
-                        border: `3px solid ${s.inConversation ? "#ff6b00" : "#1a1a1a"}`,
+                        border: `3px solid ${s.inConversation ? "#ff6b00" : isMe ? "#ffe600" : "#1a1a1a"}`,
                         boxShadow: s.inConversation
                           ? "0 0 0 3px #ffe600"
+                          : isMe
+                          ? "0 0 0 3px #1a1a1a, 0 0 12px 4px #ffe600"
                           : "2px 2px 0 #1a1a1a",
                       }}
                     >
@@ -600,6 +713,26 @@ export default function SimulationPage() {
                         💬
                       </div>
                     )}
+                    {/* "YOU" badge */}
+                    {isMe && !s.inConversation && (
+                      <div
+                        className="absolute select-none font-bold"
+                        style={{
+                          top: -20,
+                          left: "50%",
+                          transform: "translateX(-50%)",
+                          fontSize: 9,
+                          background: "#ffe600",
+                          border: "1.5px solid #1a1a1a",
+                          borderRadius: 4,
+                          padding: "1px 4px",
+                          color: "#1a1a1a",
+                          whiteSpace: "nowrap",
+                        }}
+                      >
+                        YOU
+                      </div>
+                    )}
                     {/* Name tag */}
                     <div
                       className="absolute whitespace-nowrap font-bold select-none"
@@ -608,7 +741,8 @@ export default function SimulationPage() {
                         left: "50%",
                         transform: "translateX(-50%)",
                         fontSize: 9,
-                        color: "#1a1a1a",
+                        color: isMe ? "#c04bff" : "#1a1a1a",
+                        fontWeight: isMe ? 900 : undefined,
                       }}
                     >
                       {goose.name.split(" ")[0]}
