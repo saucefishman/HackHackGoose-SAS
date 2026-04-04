@@ -13,6 +13,7 @@ interface GooseProfile {
   name: string | null;
   goose_img: string | null;
   audio_url: string | null;
+  personality: { interests?: string[]; vibe?: string } | null;
 }
 
 interface MatchNotif {
@@ -106,6 +107,7 @@ export default function MatchesPage() {
   const [playing, setPlaying] = useState(false);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const swipeLeftVideoRef = useRef<HTMLVideoElement | null>(null);
+  const cancelLikeDelayRef = useRef<(() => void) | null>(null);
   const fahhhPassAudioRef = useRef<HTMLAudioElement | null>(null);
   const [showPassVideo, setShowPassVideo] = useState(false);
   /** Bumps so `<video key=…>` remounts each pass; reused element stayed ended/paused and never refired `loadeddata`. */
@@ -184,7 +186,7 @@ export default function MatchesPage() {
       const [{ data: profileData }, { data: mySwipes }] = await Promise.all([
         supabase
           .from("profiles")
-          .select("user_id, name, goose_img, audio_url")
+          .select("user_id, name, goose_img, audio_url, personality")
           .neq("user_id", user.id)
           .not("goose_img", "is", null),
         supabase
@@ -435,12 +437,20 @@ export default function MatchesPage() {
     }
 
     try {
-      await animate(x, direction === "like" ? 500 : -500, {
-        type: "spring",
-        stiffness: 520,
-        damping: 38,
-        mass: 0.55,
-      });
+      if (direction === "like") {
+        // Snap to "interests visible" position if not already past it, then hold
+        if (x.get() < 90) {
+          await animate(x, 90, { type: "spring", stiffness: 500, damping: 32 });
+        }
+        await new Promise<void>((r) => {
+          const t = setTimeout(r, 1000);
+          cancelLikeDelayRef.current = () => { clearTimeout(t); r(); };
+        });
+        cancelLikeDelayRef.current = null;
+        await animate(x, 500, { type: "spring", stiffness: 520, damping: 38, mass: 0.55 });
+      } else {
+        await animate(x, -500, { type: "spring", stiffness: 520, damping: 38, mass: 0.55 });
+      }
       x.set(0);
       setResult(null);
       setIndex((i) => i + 1);
@@ -630,7 +640,7 @@ export default function MatchesPage() {
                 <GooseButton onClick={() => { setMatchNotif(null); router.push(`/messages/${matchNotif.user_id}`); }}>
                   Start Honking 🔊
                 </GooseButton>
-                <GooseButton variant="secondary" onClick={() => setMatchNotif(null)}>
+                <GooseButton variant="secondary" onClick={() => { setMatchNotif(null); cancelLikeDelayRef.current?.(); }}>
                   Keep Swiping
                 </GooseButton>
               </div>
@@ -725,6 +735,36 @@ export default function MatchesPage() {
             >
               HISS 🚫
             </motion.div>
+
+            {/* Interests panel — slides up from bottom as user swipes right */}
+            {current.personality?.interests?.length ? (
+              <motion.div
+                style={{ opacity: likeOpacity, zIndex: 9 }}
+                className="absolute bottom-0 left-0 right-0 px-4 py-4 flex flex-col gap-2 pointer-events-none"
+                aria-hidden
+              >
+                <div
+                  className="rounded-2xl px-4 py-3 flex flex-col gap-2"
+                  style={{ background: "rgba(255,251,238,0.92)", border: "2.5px solid #1a1a1a", backdropFilter: "blur(6px)" }}
+                >
+                  <p className="text-xs font-bold uppercase tracking-wide text-dark/60">🎯 Interests</p>
+                  <div className="flex flex-wrap gap-1.5">
+                    {current.personality.interests.map((interest, i) => {
+                      const colors = ["#ff1f7d", "#ff6b00", "#ffe600", "#8aff3c", "#00c8ff", "#c04bff"];
+                      return (
+                        <span
+                          key={interest}
+                          className="px-2.5 py-1 text-xs font-bold text-dark rounded-full"
+                          style={{ background: colors[i % colors.length], border: "2px solid #1a1a1a" }}
+                        >
+                          {interest}
+                        </span>
+                      );
+                    })}
+                  </div>
+                </div>
+              </motion.div>
+            ) : null}
 
             <MatchCardPortrait profile={current} fetchPriority="high" alt="Goose portrait">
               {current.audio_url ? (

@@ -91,7 +91,7 @@ export default function Home() {
       {/* Main content */}
       <div className="relative z-10 flex flex-col items-center justify-center flex-1 px-6 text-center gap-5 py-12">
 
-        {/* Bouncing goose: glow z-0, mascot z-10 so the halo doesn’t tint the image */}
+        {/* Bouncing goose: glow z-0, mascot z-10 so the halo doesn't tint the image */}
         <motion.div
           animate={{ y: [0, -18, 0], rotate: [0, -3, 3, 0] }}
           transition={{ duration: 1.8, repeat: Infinity, ease: "easeInOut" }}
