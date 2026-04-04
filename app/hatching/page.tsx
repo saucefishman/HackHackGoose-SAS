@@ -27,7 +27,7 @@ export default function HatchingPage() {
   useEffect(() => {
     const interval = setInterval(() => {
       setMessageIndex((i) => (i + 1) % messages.length);
-    }, 700);
+    }, 1400);
 
     const stripeInterval = setInterval(() => {
       setStripeOffset((o) => (o + 1) % 60);

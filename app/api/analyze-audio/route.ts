@@ -52,7 +52,7 @@ Listen carefully to BOTH the content (what is said) AND the delivery (how it is 
   ]
 }
 
-Base your analysis entirely on the audio. If something is unclear, make a creative but reasonable inference. Return ONLY valid JSON with no explanation or markdown fences.
+Base your analysis entirely on the audio. If something is unclear, make a creative but reasonable inference. Return ONLY the raw JSON object. No markdown, no code fences, no explanation — just the JSON.
 `.trim();
 
 export async function POST(request: NextRequest) {
@@ -70,7 +70,6 @@ export async function POST(request: NextRequest) {
 
   const audioFile = formData.get("audio");
   const accessToken = (formData.get("accessToken") as string | null) ?? "";
-  const photoDataUrl = (formData.get("photoDataUrl") as string | null) ?? "";
 
   if (!audioFile || !(audioFile instanceof Blob)) {
     return Response.json({ error: "Missing audio field" }, { status: 400 });
@@ -105,7 +104,8 @@ export async function POST(request: NextRequest) {
       temperature: 0.7,
       topK: 40,
       topP: 0.95,
-      maxOutputTokens: 1024,
+      maxOutputTokens: 4096,
+      responseMimeType: "application/json",
     },
   };
 
@@ -149,12 +149,11 @@ export async function POST(request: NextRequest) {
   // Parse the JSON that Gemini returns
   let personality: GoosePersonality;
   try {
-    // Strip markdown fences anywhere in the response
-    const cleaned = rawText
-      .replace(/```json\s*/gi, "")
-      .replace(/```\s*/g, "")
-      .trim();
-    personality = JSON.parse(cleaned);
+    // Slice to the first { and last } — handles any prefix/suffix Gemini adds
+    const start = rawText.indexOf("{");
+    const end = rawText.lastIndexOf("}");
+    if (start === -1 || end === -1) throw new Error("No JSON object found in response");
+    personality = JSON.parse(rawText.slice(start, end + 1));
   } catch {
     console.error("Raw Gemini text that failed to parse:\n", rawText);
     return Response.json(
@@ -171,10 +170,9 @@ export async function POST(request: NextRequest) {
 
   const { data: { user } } = await supabase.auth.getUser();
 
-  const { error: dbError } = await supabase.from("goose_profiles").upsert(
+  const { error: dbError } = await supabase.from("profiles").upsert(
     {
       user_id: user?.id ?? null,
-      photo_data_url: photoDataUrl || null,
       personality,
     },
     { onConflict: "user_id" }
