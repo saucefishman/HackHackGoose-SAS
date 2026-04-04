@@ -139,10 +139,13 @@ export default function FormPage() {
   const handleSubmit = () => {
     if (typeof window !== "undefined") {
       sessionStorage.setItem("goose_photo", photoDataUrl ?? "");
+      // Prefer V2 (real goose), fall back to V1
       sessionStorage.setItem("goose_audio", audioUrl ?? "");
     }
     router.push("/hatching");
   };
+
+  const hasDone = !!audioUrl;
 
   return (
     <main className="min-h-screen flex flex-col items-center px-5 py-10 gap-8 dot-bg" style={{ background: "#fffbee" }}>
