@@ -80,7 +80,7 @@ export default function NavBar() {
             color: "#1a1a1a",
           }}
         >
-          MakeMeAGoose
+          Honk Me Maybe
         </span>
       </Link>
 
@@ -126,6 +126,22 @@ export default function NavBar() {
                 >
                   {user.email}
                 </span>
+                <motion.button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => { setAccountOpen(false); router.push("/profile"); }}
+                  whileHover={{ scale: 1.02 }}
+                  whileTap={{ scale: 0.98 }}
+                  className="text-xs font-bold px-4 py-2 rounded-xl cursor-pointer w-full"
+                  style={{
+                    background: "#c04bff",
+                    border: "2px solid #1a1a1a",
+                    color: "white",
+                    boxShadow: "3px 3px 0 #1a1a1a",
+                  }}
+                >
+                  My Profile 🪿
+                </motion.button>
                 <motion.button
                   type="button"
                   role="menuitem"

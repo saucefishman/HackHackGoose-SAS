@@ -1,10 +1,11 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
 import GooseSVG from "@/components/GooseSVG";
 import GooseButton from "@/components/GooseButton";
+import { createClient } from "@/lib/supabase/client";
 
 /* Rainbow color cycle for the confetti blobs */
 const BLOBS = [
@@ -33,7 +34,20 @@ const TYPE_SPEED = 70;          // ms per character
 const TOTAL_TYPE_TIME = TITLE.length * TYPE_SPEED;
 
 export default function Home() {
+  const router = useRouter();
   const [charCount, setCharCount] = useState(0);
+
+  async function handleGetStarted() {
+    const supabase = createClient();
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) { router.push("/login"); return; }
+    const { data } = await supabase
+      .from("profiles")
+      .select("personality")
+      .eq("user_id", user.id)
+      .single();
+    router.push(data?.personality ? "/profile" : "/form");
+  }
 
   useEffect(() => {
     if (charCount >= TITLE.length) return;
@@ -156,8 +170,8 @@ export default function Home() {
           transition={{ delay: 0.5 }}
           className="mt-2"
         >
-          <GooseButton size="lg" asChild>
-            <Link href="/login">GET STARTED →</Link>
+          <GooseButton size="lg" onClick={handleGetStarted}>
+            GET STARTED →
           </GooseButton>
         </motion.div>
       </div>
