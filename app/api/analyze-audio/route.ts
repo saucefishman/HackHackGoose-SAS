@@ -109,7 +109,7 @@ export async function POST(request: NextRequest) {
     },
   };
 
-  const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${apiKey}`;
+  const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`;
 
   let geminiResponse: Response;
   try {
@@ -149,10 +149,14 @@ export async function POST(request: NextRequest) {
   // Parse the JSON that Gemini returns
   let personality: GoosePersonality;
   try {
-    // Strip accidental markdown fences if Gemini adds them
-    const cleaned = rawText.replace(/^```(?:json)?\n?/, "").replace(/\n?```$/, "").trim();
+    // Strip markdown fences anywhere in the response
+    const cleaned = rawText
+      .replace(/```json\s*/gi, "")
+      .replace(/```\s*/g, "")
+      .trim();
     personality = JSON.parse(cleaned);
   } catch {
+    console.error("Raw Gemini text that failed to parse:\n", rawText);
     return Response.json(
       { error: "Failed to parse Gemini response as JSON", raw: rawText },
       { status: 502 }

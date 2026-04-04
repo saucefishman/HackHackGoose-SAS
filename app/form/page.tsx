@@ -162,7 +162,7 @@ export default function FormPage() {
       };
 
       mediaRecorderRef.current = mr;
-      mr.start();
+      mr.start(250); // flush a chunk every 250ms so no data is lost
       setRecording(true);
       setSecondsLeft(MAX_RECORDING_SECONDS);
 
