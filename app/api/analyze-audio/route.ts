@@ -1,5 +1,5 @@
 import { NextRequest } from "next/server";
-import { supabase } from "@/lib/supabase";
+import { createClient } from "@/lib/supabase/server";
 
 export const runtime = "nodejs";
 
@@ -160,6 +160,7 @@ export async function POST(request: NextRequest) {
   }
 
   // Persist to Supabase — upsert so re-submissions update the existing row
+  const supabase = await createClient();
   const { error: dbError } = await supabase.from("goose_profiles").upsert(
     {
       username: username || null,
