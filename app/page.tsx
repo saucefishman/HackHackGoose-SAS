@@ -3,7 +3,6 @@
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { motion } from "framer-motion";
-import GooseSVG from "@/components/GooseSVG";
 import GooseButton from "@/components/GooseButton";
 
 /* Rainbow color cycle for the confetti blobs */
@@ -78,18 +77,26 @@ export default function Home() {
       {/* Main content */}
       <div className="relative z-10 flex flex-col items-center justify-center flex-1 px-6 text-center gap-5 py-12">
 
-        {/* Bouncing goose */}
+        {/* Bouncing goose: glow z-0, mascot z-10 so the halo doesn’t tint the image */}
         <motion.div
           animate={{ y: [0, -18, 0], rotate: [0, -3, 3, 0] }}
           transition={{ duration: 1.8, repeat: Infinity, ease: "easeInOut" }}
-          className="relative"
+          className="relative isolate flex items-center justify-center"
         >
-          {/* Glow ring */}
           <div
-            className="absolute inset-0 rounded-full blur-xl -z-10 opacity-70"
-            style={{ background: "#ffe600", transform: "scale(1.4)" }}
+            aria-hidden
+            className="pointer-events-none absolute left-1/2 top-1/2 z-0 h-[min(120%,22rem)] w-[min(120%,22rem)] -translate-x-1/2 -translate-y-1/2 rounded-full opacity-70 blur-2xl"
+            style={{ background: "#ffe600" }}
           />
-          <GooseSVG size={170} bodyColor="#fffde0" beakColor="#ff6b00" />
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/mascot.png"
+            alt="Hack Hack Goose mascot"
+            width={280}
+            height={280}
+            className="relative z-10 h-[min(280px,85vw)] w-[min(280px,85vw)] object-contain select-none pointer-events-none"
+            draggable={false}
+          />
         </motion.div>
 
         {/* Typewriter rainbow title */}
