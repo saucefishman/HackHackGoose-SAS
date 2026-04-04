@@ -27,8 +27,8 @@ SUMMARY: [one sentence describing how it went]
 
 The OUTCOME must reflect the actual vibe of the conversation:
 - negative: clashing personalities, incompatible interests, awkward tension, or one goose being dismissive — aim for this ~30% of the time
-- neutral: polite but forgettable, no real spark — aim for this ~33% of the time
-- positive: genuine connection, shared interests, good chemistry — aim for this ~36% of the time
+- neutral: polite but forgettable, no real spark — aim for this ~10% of the time
+- positive: genuine connection, shared interests, good chemistry — aim for this ~60% of the time
 
 Be honest. Most party encounters are not magical. Let the personalities clash.`.trim();
 }
