@@ -6,6 +6,9 @@ import { motion, AnimatePresence } from "framer-motion";
 import { Mic, MicOff, Camera, RotateCcw } from "lucide-react";
 import GooseButton from "@/components/GooseButton";
 import GooseSVG from "@/components/GooseSVG";
+import { goosifyAudio } from "@/lib/gooseAudio";
+
+const MAX_RECORDING_SECONDS = 30;
 
 export default function FormPage() {
   const router = useRouter();
@@ -18,9 +21,27 @@ export default function FormPage() {
 
   // Recording state
   const [recording, setRecording] = useState(false);
+  const [processing, setProcessing] = useState(false);
   const [audioUrl, setAudioUrl] = useState<string | null>(null);
+  const [secondsLeft, setSecondsLeft] = useState(MAX_RECORDING_SECONDS);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const chunksRef = useRef<Blob[]>([]);
+  const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  // Auto-stop when timer hits 0
+  useEffect(() => {
+    if (recording && secondsLeft <= 0) {
+      mediaRecorderRef.current?.stop();
+      setRecording(false);
+    }
+  }, [recording, secondsLeft]);
+
+  // Clean up timer on unmount
+  useEffect(() => {
+    return () => {
+      if (timerRef.current) clearInterval(timerRef.current);
+    };
+  }, []);
 
   useEffect(() => {
     if (cameraActive && videoRef.current && streamRef.current) {
@@ -54,27 +75,66 @@ export default function FormPage() {
     startCamera();
   };
 
+  const stopRecording = useCallback(() => {
+    if (timerRef.current) {
+      clearInterval(timerRef.current);
+      timerRef.current = null;
+    }
+    mediaRecorderRef.current?.stop();
+    setRecording(false);
+  }, []);
+
   const toggleRecording = async () => {
     if (recording) {
-      mediaRecorderRef.current?.stop();
-      setRecording(false);
-    } else {
-      try {
-        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-        const mr = new MediaRecorder(stream);
-        chunksRef.current = [];
-        mr.ondataavailable = (e) => chunksRef.current.push(e.data);
-        mr.onstop = () => {
-          const blob = new Blob(chunksRef.current, { type: "audio/webm" });
-          setAudioUrl(URL.createObjectURL(blob));
-          stream.getTracks().forEach((t) => t.stop());
-        };
-        mediaRecorderRef.current = mr;
-        mr.start();
-        setRecording(true);
-      } catch {
-        alert("No mic access! How will we capture your honk?!");
-      }
+      stopRecording();
+      return;
+    }
+
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const mr = new MediaRecorder(stream);
+      chunksRef.current = [];
+
+      mr.ondataavailable = (e) => chunksRef.current.push(e.data);
+
+      mr.onstop = async () => {
+        stream.getTracks().forEach((t) => t.stop());
+        if (timerRef.current) {
+          clearInterval(timerRef.current);
+          timerRef.current = null;
+        }
+
+        const rawBlob = new Blob(chunksRef.current, { type: "audio/webm" });
+        setProcessing(true);
+        try {
+          const gooseBlob = await goosifyAudio(rawBlob);
+          setAudioUrl(URL.createObjectURL(gooseBlob));
+        } catch (err) {
+          console.error("Goosification failed:", err);
+          // fall back to raw audio so the user isn't left with nothing
+          setAudioUrl(URL.createObjectURL(rawBlob));
+        } finally {
+          setProcessing(false);
+        }
+      };
+
+      mediaRecorderRef.current = mr;
+      mr.start();
+      setRecording(true);
+      setSecondsLeft(MAX_RECORDING_SECONDS);
+
+      // Countdown timer
+      timerRef.current = setInterval(() => {
+        setSecondsLeft((s) => {
+          if (s <= 1) {
+            if (timerRef.current) clearInterval(timerRef.current);
+            return 0;
+          }
+          return s - 1;
+        });
+      }, 1000);
+    } catch {
+      alert("No mic access! How will we capture your honk?!");
     }
   };
 
@@ -109,7 +169,6 @@ export default function FormPage() {
         >
           <h2 className="text-xl font-bold text-goose-dark">📸 Your Goose Face</h2>
 
-          {/* Preview area */}
           <div className="w-full aspect-square border-4 border-dashed border-goose-yellow rounded-2xl overflow-hidden flex items-center justify-center bg-goose-blue/10 relative">
             {photoDataUrl ? (
               // eslint-disable-next-line @next/next/no-img-element
@@ -125,7 +184,6 @@ export default function FormPage() {
             )}
           </div>
 
-          {/* Camera controls */}
           {!photoDataUrl ? (
             cameraActive ? (
               <GooseButton onClick={takePhoto} size="md">
@@ -170,10 +228,11 @@ export default function FormPage() {
           {/* Mic button */}
           <motion.button
             onClick={toggleRecording}
+            disabled={processing}
             whileTap={{ scale: 0.9 }}
             animate={recording ? { scale: [1, 1.08, 1] } : { scale: 1 }}
             transition={recording ? { duration: 0.8, repeat: Infinity } : {}}
-            className={`w-20 h-20 rounded-full border-4 flex items-center justify-center cursor-pointer transition-colors ${
+            className={`w-20 h-20 rounded-full border-4 flex items-center justify-center cursor-pointer transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${
               recording
                 ? "bg-red-500 border-red-700 text-white shadow-[0_0_20px_rgba(239,68,68,0.5)]"
                 : "bg-goose-yellow border-goose-dark text-goose-dark hover:bg-goose-orange hover:text-white"
@@ -184,24 +243,42 @@ export default function FormPage() {
 
           <AnimatePresence mode="wait">
             {recording && (
-              <motion.p
+              <motion.div
                 key="recording"
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
-                className="text-red-500 font-bold text-sm"
+                className="flex flex-col items-center gap-1"
               >
-                🔴 Recording your honk...
+                <p className="text-red-500 font-bold text-sm">
+                  🔴 Recording your honk...
+                </p>
+                <p className={`text-xs font-mono font-semibold ${secondsLeft <= 5 ? "text-red-500" : "text-goose-dark/60"}`}>
+                  {secondsLeft}s remaining
+                </p>
+              </motion.div>
+            )}
+
+            {processing && (
+              <motion.p
+                key="processing"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                className="text-goose-orange font-bold text-sm"
+              >
+                🪿 Goosifying your voice...
               </motion.p>
             )}
-            {audioUrl && !recording && (
+
+            {audioUrl && !recording && !processing && (
               <motion.div
                 key="done"
                 initial={{ opacity: 0, y: 4 }}
                 animate={{ opacity: 1, y: 0 }}
                 className="flex flex-col items-center gap-2"
               >
-                <p className="text-xs text-goose-green font-semibold">✓ Honk captured!</p>
+                <p className="text-xs text-goose-green font-semibold">✓ Honk captured & goosified!</p>
                 {/* eslint-disable-next-line jsx-a11y/media-has-caption */}
                 <audio src={audioUrl} controls className="w-full min-w-[300px] h-12" />
                 <button
@@ -214,9 +291,9 @@ export default function FormPage() {
             )}
           </AnimatePresence>
 
-          {!audioUrl && !recording && (
+          {!audioUrl && !recording && !processing && (
             <p className="text-xs text-goose-dark/50 text-center">
-              Press the mic and let the world hear your honk
+              Press the mic — up to 30 seconds of pure honk
             </p>
           )}
         </motion.div>
