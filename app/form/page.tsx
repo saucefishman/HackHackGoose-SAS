@@ -29,6 +29,7 @@ export default function FormPage() {
   const [goosePortraitUrl, setGoosePortraitUrl] = useState<string | null>(null);
   const [goosePortraitLoading, setGoosePortraitLoading] = useState(false);
   const [goosePortraitError, setGoosePortraitError] = useState<string | null>(null);
+  const [portraitIssue, setPortraitIssue] = useState<"no_human" | "generic" | null>(null);
   const portraitAbortRef = useRef<AbortController | null>(null);
 
   // Auto-stop when timer hits 0
@@ -68,6 +69,7 @@ export default function FormPage() {
     portraitAbortRef.current = ac;
     setGoosePortraitLoading(true);
     setGoosePortraitError(null);
+    setPortraitIssue(null);
     setGoosePortraitUrl(null);
     try {
       const res = await fetch("/api/goose-portrait", {
@@ -76,13 +78,26 @@ export default function FormPage() {
         body: JSON.stringify({ image: imageDataUrl }),
         signal: ac.signal,
       });
-      const data = (await res.json()) as { imageDataUrl?: string; error?: string; hint?: string };
+      const data = (await res.json()) as {
+        imageDataUrl?: string;
+        error?: string;
+        hint?: string;
+        code?: string;
+      };
       if (!res.ok) {
-        const hint = data.hint ? ` ${data.hint}` : "";
-        throw new Error((data.error || `Request failed (${res.status})`) + hint);
+        if (!ac.signal.aborted) {
+          const hint = data.hint ? ` ${data.hint}` : "";
+          setGoosePortraitError((data.error || `Request failed (${res.status})`) + hint);
+          setPortraitIssue(data.code === "NO_HUMAN" ? "no_human" : "generic");
+        }
+        return;
       }
       if (typeof data.imageDataUrl !== "string" || !data.imageDataUrl) {
-        throw new Error("No image returned from the server.");
+        if (!ac.signal.aborted) {
+          setGoosePortraitError("No image returned from the server.");
+          setPortraitIssue("generic");
+        }
+        return;
       }
       if (!ac.signal.aborted) setGoosePortraitUrl(data.imageDataUrl);
     } catch (e) {
@@ -90,6 +105,7 @@ export default function FormPage() {
       if (e instanceof Error && e.name === "AbortError") return;
       if (!ac.signal.aborted) {
         setGoosePortraitError(e instanceof Error ? e.message : "Could not generate goose portrait.");
+        setPortraitIssue("generic");
       }
     } finally {
       if (!ac.signal.aborted) setGoosePortraitLoading(false);
@@ -113,6 +129,7 @@ export default function FormPage() {
     portraitAbortRef.current?.abort();
     setGoosePortraitUrl(null);
     setGoosePortraitError(null);
+    setPortraitIssue(null);
     setGoosePortraitLoading(false);
     setPhotoDataUrl(null);
     startCamera();
@@ -255,26 +272,52 @@ export default function FormPage() {
                 <Camera size={16} className="inline mr-2" />Open Camera
               </GooseButton>
             )
+          ) : portraitIssue === "no_human" && !goosePortraitLoading ? (
+            <GooseButton onClick={retakePhoto} size="md" variant="primary">
+              <Camera size={16} className="inline mr-2" />
+              Rescan my face
+            </GooseButton>
           ) : (
             <GooseButton onClick={retakePhoto} size="md" variant="secondary">
               <RotateCcw size={14} className="inline mr-2" />Retake
             </GooseButton>
           )}
 
-          {photoDataUrl && (
+          {photoDataUrl && goosePortraitLoading && (
+            <p className="text-sm font-bold text-center animate-pulse" style={{ color: "#c04bff" }}>
+              🪿 Checking your photo and creating your goose…
+            </p>
+          )}
+
+          {photoDataUrl && !goosePortraitLoading && portraitIssue === "no_human" && (
+            <p className="text-sm font-bold text-center" style={{ color: "#d97706" }}>
+              ⚠️ No face detected — rescan your face to continue
+            </p>
+          )}
+
+          {photoDataUrl && !goosePortraitLoading && portraitIssue !== "no_human" && !goosePortraitError && (
             <p className="text-sm font-bold" style={{ color: "#ff1f7d" }}>✅ Photo captured!</p>
           )}
 
-          {photoDataUrl && goosePortraitLoading && (
-            <p className="text-sm font-bold text-center animate-pulse" style={{ color: "#c04bff" }}>
-              🪿 Making your goose look-alike…
-            </p>
-          )}
-
           {photoDataUrl && goosePortraitError && (
-            <p className="text-xs font-semibold text-center leading-snug" style={{ color: "#c2410c" }}>
-              {goosePortraitError}
-            </p>
+            <div
+              className="w-full text-center rounded-xl px-3 py-3 leading-snug"
+              style={{
+                background: portraitIssue === "no_human" ? "rgba(255, 230, 0, 0.35)" : "rgba(255, 56, 56, 0.12)",
+                border: "2px solid #1a1a1a",
+                boxShadow: "3px 3px 0 #1a1a1a",
+              }}
+            >
+              {portraitIssue === "no_human" && (
+                <p className="text-sm font-bold text-dark mb-1.5">Rescan required</p>
+              )}
+              <p className="text-xs font-semibold text-dark/90">{goosePortraitError}</p>
+              {portraitIssue === "no_human" && (
+                <p className="text-[11px] font-semibold text-dark/70 mt-2">
+                  Use <strong>Rescan my face</strong> above to open the camera again. Your goose portrait can&apos;t be created until a clear face is detected.
+                </p>
+              )}
+            </div>
           )}
 
           {photoDataUrl && goosePortraitUrl && !goosePortraitLoading && (
