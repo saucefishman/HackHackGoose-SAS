@@ -26,6 +26,11 @@ export default function FormPage() {
   const chunksRef = useRef<Blob[]>([]);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
+  const [goosePortraitUrl, setGoosePortraitUrl] = useState<string | null>(null);
+  const [goosePortraitLoading, setGoosePortraitLoading] = useState(false);
+  const [goosePortraitError, setGoosePortraitError] = useState<string | null>(null);
+  const portraitAbortRef = useRef<AbortController | null>(null);
+
   // Auto-stop when timer hits 0
   useEffect(() => {
     if (recording && secondsLeft <= 0) {
@@ -57,18 +62,58 @@ export default function FormPage() {
     }
   };
 
+  const fetchGoosePortrait = useCallback(async (imageDataUrl: string) => {
+    portraitAbortRef.current?.abort();
+    const ac = new AbortController();
+    portraitAbortRef.current = ac;
+    setGoosePortraitLoading(true);
+    setGoosePortraitError(null);
+    setGoosePortraitUrl(null);
+    try {
+      const res = await fetch("/api/goose-portrait", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ image: imageDataUrl }),
+        signal: ac.signal,
+      });
+      const data = (await res.json()) as { imageDataUrl?: string; error?: string; hint?: string };
+      if (!res.ok) {
+        const hint = data.hint ? ` ${data.hint}` : "";
+        throw new Error((data.error || `Request failed (${res.status})`) + hint);
+      }
+      if (typeof data.imageDataUrl !== "string" || !data.imageDataUrl) {
+        throw new Error("No image returned from the server.");
+      }
+      if (!ac.signal.aborted) setGoosePortraitUrl(data.imageDataUrl);
+    } catch (e) {
+      if (e instanceof DOMException && e.name === "AbortError") return;
+      if (e instanceof Error && e.name === "AbortError") return;
+      if (!ac.signal.aborted) {
+        setGoosePortraitError(e instanceof Error ? e.message : "Could not generate goose portrait.");
+      }
+    } finally {
+      if (!ac.signal.aborted) setGoosePortraitLoading(false);
+    }
+  }, []);
+
   const takePhoto = useCallback(() => {
     if (!videoRef.current) return;
     const canvas = document.createElement("canvas");
     canvas.width = videoRef.current.videoWidth;
     canvas.height = videoRef.current.videoHeight;
     canvas.getContext("2d")?.drawImage(videoRef.current, 0, 0);
-    setPhotoDataUrl(canvas.toDataURL("image/jpeg"));
+    const dataUrl = canvas.toDataURL("image/jpeg", 0.92);
+    setPhotoDataUrl(dataUrl);
     streamRef.current?.getTracks().forEach((t) => t.stop());
     setCameraActive(false);
-  }, []);
+    void fetchGoosePortrait(dataUrl);
+  }, [fetchGoosePortrait]);
 
   const retakePhoto = () => {
+    portraitAbortRef.current?.abort();
+    setGoosePortraitUrl(null);
+    setGoosePortraitError(null);
+    setGoosePortraitLoading(false);
     setPhotoDataUrl(null);
     startCamera();
   };
@@ -136,9 +181,16 @@ export default function FormPage() {
     }
   };
 
+  const portraitGateActive = Boolean(photoDataUrl);
+  const portraitReady = Boolean(goosePortraitUrl);
+  const canSubmit =
+    !goosePortraitLoading && (!portraitGateActive || portraitReady);
+
   const handleSubmit = () => {
+    if (portraitGateActive && (goosePortraitLoading || !goosePortraitUrl)) return;
     if (typeof window !== "undefined") {
-      sessionStorage.setItem("goose_photo", photoDataUrl ?? "");
+      sessionStorage.removeItem("goose_photo");
+      sessionStorage.setItem("goose_portrait", goosePortraitUrl ?? "");
       sessionStorage.setItem("goose_audio", audioUrl ?? "");
     }
     router.push("/hatching");
@@ -210,7 +262,34 @@ export default function FormPage() {
           )}
 
           {photoDataUrl && (
-            <p className="text-sm font-bold" style={{ color: "#ff1f7d" }}>✅ Very goose-like!</p>
+            <p className="text-sm font-bold" style={{ color: "#ff1f7d" }}>✅ Photo captured!</p>
+          )}
+
+          {photoDataUrl && goosePortraitLoading && (
+            <p className="text-sm font-bold text-center animate-pulse" style={{ color: "#c04bff" }}>
+              🪿 Making your goose look-alike…
+            </p>
+          )}
+
+          {photoDataUrl && goosePortraitError && (
+            <p className="text-xs font-semibold text-center leading-snug" style={{ color: "#c2410c" }}>
+              {goosePortraitError}
+            </p>
+          )}
+
+          {photoDataUrl && goosePortraitUrl && !goosePortraitLoading && (
+            <div className="w-full flex flex-col items-center gap-2">
+              <p className="text-sm font-bold" style={{ color: "#00a8cc" }}>
+                Your goose look-alike
+              </p>
+              <div
+                className="w-full max-w-[220px] aspect-square rounded-xl overflow-hidden"
+                style={{ border: "3px solid #1a1a1a", boxShadow: "4px 4px 0 #1a1a1a" }}
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={goosePortraitUrl} alt="AI goose styled like you" className="w-full h-full object-cover" />
+              </div>
+            </div>
           )}
         </motion.div>
 
@@ -304,8 +383,12 @@ export default function FormPage() {
 
       {/* Submit */}
       <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.45 }}>
-        <GooseButton size="lg" onClick={handleSubmit}>
-          Goose Me! 🪿
+        <GooseButton size="lg" onClick={handleSubmit} disabled={!canSubmit}>
+          {goosePortraitLoading && portraitGateActive
+            ? "Creating your goose…"
+            : portraitGateActive && !portraitReady
+              ? "Need your goose portrait first 🪿"
+              : "Goose Me! 🪿"}
         </GooseButton>
       </motion.div>
     </main>
