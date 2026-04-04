@@ -24,20 +24,26 @@ export async function uploadPhoto(dataUrl: string, userId: string): Promise<stri
   return uploadMedia(dataUrlToBlob(dataUrl), `${userId}/photo.jpg`);
 }
 
+export async function uploadPortrait(dataUrl: string, userId: string): Promise<string> {
+  return uploadMedia(dataUrlToBlob(dataUrl), `${userId}/portrait.png`);
+}
+
 export async function uploadAudio(blob: Blob, userId: string): Promise<string> {
-  return uploadMedia(new Blob([blob], { type: "audio/webm" }), `${userId}/audio.webm`);
+  return uploadMedia(new Blob([blob], { type: "audio/wav" }), `${userId}/audio.wav`);
 }
 
 export async function upsertProfile(
   userId: string,
   photoUrl: string | null,
-  audioUrl: string | null
+  audioUrl: string | null,
+  gooseImg: string | null,
 ): Promise<void> {
   const supabase = createClient();
   const { error } = await supabase.from("profiles").upsert({
     user_id: userId,
     photo_url: photoUrl,
     audio_url: audioUrl,
+    goose_img: gooseImg,
     updated_at: new Date().toISOString(),
   }, { onConflict: "user_id" });
   if (error) throw error;
