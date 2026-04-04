@@ -85,65 +85,39 @@ export default function FormPage() {
   };
 
   return (
-    <main
-      className="min-h-screen flex flex-col items-center px-5 py-12 gap-10"
-      style={{ background: "radial-gradient(ellipse at 50% 0%, #0f2418 0%, #080e0a 60%)" }}
-    >
-      {/* Page header */}
+    <main className="min-h-screen flex flex-col items-center px-5 py-10 gap-8 dot-bg" style={{ background: "#fffbee" }}>
+
+      {/* Header */}
       <motion.div
-        initial={{ opacity: 0, y: -16 }}
+        initial={{ opacity: 0, y: -20 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.6 }}
         className="text-center"
       >
-        <p className="text-[10px] tracking-[0.45em] uppercase mb-3" style={{ color: "rgba(201,146,58,0.6)" }}>
-          Specimen Collection
-        </p>
         <h1
-          className="font-display italic font-bold"
-          style={{ fontFamily: "var(--font-playfair), Georgia, serif", fontSize: "2.2rem", color: "#c9923a" }}
+          className="text-5xl md:text-6xl"
+          style={{ fontFamily: "var(--font-lilita), Impact, sans-serif", color: "#ff6b00", WebkitTextStroke: "2px #1a1a1a" }}
         >
-          Goose-ify Yourself
+          Let&apos;s Goose-ify You! 🪿
         </h1>
-        <p className="mt-2 text-xs" style={{ color: "rgba(237,226,204,0.45)" }}>
-          We require your likeness and your honk before proceeding.
-        </p>
+        <p className="text-dark/60 mt-1 font-medium">We need a few things before we unleash your inner goose.</p>
       </motion.div>
 
-      {/* Top rule */}
-      <div className="rule w-full max-w-2xl" />
-
       {/* Two panels */}
-      <div className="w-full max-w-2xl flex flex-col md:flex-row gap-5">
+      <div className="w-full max-w-2xl flex flex-col md:flex-row gap-6">
 
-        {/* Photo panel */}
+        {/* Photo panel — pink */}
         <motion.div
-          initial={{ opacity: 0, x: -20 }}
-          animate={{ opacity: 1, x: 0 }}
-          transition={{ delay: 0.15, duration: 0.6 }}
-          className="flex-1 relative flex flex-col gap-5 p-6"
-          style={{
-            background: "var(--surface)",
-            border: "1px solid rgba(201,146,58,0.25)",
-          }}
+          initial={{ opacity: 0, x: -24, rotate: -2 }}
+          animate={{ opacity: 1, x: 0, rotate: -1 }}
+          transition={{ delay: 0.1, type: "spring", stiffness: 200 }}
+          className="flex-1 card-pink rounded-2xl p-6 flex flex-col items-center gap-4"
         >
-          {/* Corner brackets */}
-          <div className="absolute top-2.5 left-2.5 w-3 h-3" style={{ borderTop: "1px solid rgba(201,146,58,0.4)", borderLeft: "1px solid rgba(201,146,58,0.4)" }} />
-          <div className="absolute bottom-2.5 right-2.5 w-3 h-3" style={{ borderBottom: "1px solid rgba(201,146,58,0.4)", borderRight: "1px solid rgba(201,146,58,0.4)" }} />
+          <h2 className="text-2xl font-bold text-dark">📸 Your Goose Face</h2>
 
-          <div>
-            <p className="text-[10px] tracking-[0.4em] uppercase" style={{ color: "rgba(201,146,58,0.65)" }}>
-              Plate I
-            </p>
-            <h2 className="font-display font-semibold text-lg mt-0.5" style={{ fontFamily: "var(--font-playfair), Georgia, serif", color: "#ede2cc" }}>
-              Your Goose Face
-            </h2>
-          </div>
-
-          {/* Photo preview */}
+          {/* Preview */}
           <div
-            className="w-full aspect-square overflow-hidden flex items-center justify-center relative"
-            style={{ border: "1px solid rgba(201,146,58,0.2)", background: "var(--bg)" }}
+            className="w-full aspect-square rounded-xl overflow-hidden flex items-center justify-center"
+            style={{ border: "3px dashed #ff1f7d", background: "rgba(255,31,125,0.07)" }}
           >
             {photoDataUrl ? (
               // eslint-disable-next-line @next/next/no-img-element
@@ -152,156 +126,99 @@ export default function FormPage() {
               // eslint-disable-next-line jsx-a11y/media-has-caption
               <video ref={videoRef} autoPlay playsInline className="w-full h-full object-cover" />
             ) : (
-              <div className="flex flex-col items-center gap-3 opacity-40">
-                <GooseSVG size={70} bodyColor="#ede2cc" beakColor="#c9923a" />
-                <span className="text-xs tracking-widest" style={{ color: "rgba(237,226,204,0.6)" }}>awaiting specimen</span>
+              <div className="flex flex-col items-center gap-2 opacity-50">
+                <GooseSVG size={70} bodyColor="#ff1f7d" beakColor="#ff6b00" />
+                <span className="text-sm font-semibold">No face yet!</span>
               </div>
             )}
           </div>
 
-          {/* Camera controls */}
-          <div className="flex justify-center">
-            {!photoDataUrl ? (
-              cameraActive ? (
-                <GooseButton onClick={takePhoto} size="md">
-                  <Camera size={15} className="inline mr-2" />
-                  Snap
-                </GooseButton>
-              ) : (
-                <GooseButton onClick={startCamera} size="md">
-                  <Camera size={15} className="inline mr-2" />
-                  Open Camera
-                </GooseButton>
-              )
-            ) : (
-              <GooseButton onClick={retakePhoto} variant="ghost" size="md">
-                <RotateCcw size={14} className="inline mr-2" />
-                Retake
+          {!photoDataUrl ? (
+            cameraActive ? (
+              <GooseButton onClick={takePhoto} size="md" variant="primary">
+                <Camera size={16} className="inline mr-2" />Snap! 📸
               </GooseButton>
-            )}
-          </div>
+            ) : (
+              <GooseButton onClick={startCamera} size="md" variant="primary">
+                <Camera size={16} className="inline mr-2" />Open Camera
+              </GooseButton>
+            )
+          ) : (
+            <GooseButton onClick={retakePhoto} size="md" variant="secondary">
+              <RotateCcw size={14} className="inline mr-2" />Retake
+            </GooseButton>
+          )}
 
           {photoDataUrl && (
-            <p className="text-xs text-center tracking-widest" style={{ color: "#c9923a" }}>
-              ✓ Specimen captured
-            </p>
+            <p className="text-sm font-bold" style={{ color: "#ff1f7d" }}>✅ Very goose-like!</p>
           )}
         </motion.div>
 
-        {/* Recording panel */}
+        {/* Recording panel — cyan */}
         <motion.div
-          initial={{ opacity: 0, x: 20 }}
-          animate={{ opacity: 1, x: 0 }}
-          transition={{ delay: 0.25, duration: 0.6 }}
-          className="flex-1 relative flex flex-col gap-5 p-6"
-          style={{
-            background: "var(--surface)",
-            border: "1px solid rgba(201,146,58,0.25)",
-          }}
+          initial={{ opacity: 0, x: 24, rotate: 2 }}
+          animate={{ opacity: 1, x: 0, rotate: 1 }}
+          transition={{ delay: 0.2, type: "spring", stiffness: 200 }}
+          className="flex-1 card-cyan rounded-2xl p-6 flex flex-col items-center gap-4"
         >
-          {/* Corner brackets */}
-          <div className="absolute top-2.5 left-2.5 w-3 h-3" style={{ borderTop: "1px solid rgba(201,146,58,0.4)", borderLeft: "1px solid rgba(201,146,58,0.4)" }} />
-          <div className="absolute bottom-2.5 right-2.5 w-3 h-3" style={{ borderBottom: "1px solid rgba(201,146,58,0.4)", borderRight: "1px solid rgba(201,146,58,0.4)" }} />
+          <h2 className="text-2xl font-bold text-dark">🎙️ Your Honk</h2>
 
-          <div>
-            <p className="text-[10px] tracking-[0.4em] uppercase" style={{ color: "rgba(201,146,58,0.65)" }}>
-              Plate II
-            </p>
-            <h2 className="font-display font-semibold text-lg mt-0.5" style={{ fontFamily: "var(--font-playfair), Georgia, serif", color: "#ede2cc" }}>
-              Your Honk
-            </h2>
-          </div>
-
-          {/* Prompt card */}
+          {/* Prompt */}
           <div
-            className="p-4 text-sm leading-relaxed"
-            style={{ background: "rgba(201,146,58,0.06)", border: "1px solid rgba(201,146,58,0.2)", color: "rgba(237,226,204,0.7)" }}
+            className="w-full text-center px-4 py-3 rounded-xl font-semibold text-sm leading-relaxed"
+            style={{ background: "#ffe600", border: "3px solid #1a1a1a", boxShadow: "3px 3px 0 #1a1a1a" }}
           >
-            <span className="italic" style={{ fontFamily: "var(--font-playfair), Georgia, serif", color: "#dfa84d" }}>
-              &ldquo;Say something a goose would say.
-            </span>
-            <br />
-            <span className="italic" style={{ fontFamily: "var(--font-playfair), Georgia, serif", color: "#dfa84d" }}>
-              Go on. <strong>HONK.</strong>&rdquo;
-            </span>
+            &ldquo;Say something a goose would say.
+            <br />Go on. <span className="text-xl">HONK.</span>
+            <br />Tell us about yourself. In goose.&rdquo;
           </div>
 
-          {/* Mic */}
-          <div className="flex flex-col items-center gap-4 flex-1 justify-center">
-            <motion.button
-              onClick={toggleRecording}
-              whileTap={{ scale: 0.9 }}
-              animate={recording ? { scale: [1, 1.06, 1] } : { scale: 1 }}
-              transition={recording ? { duration: 1, repeat: Infinity } : {}}
-              className="w-16 h-16 rounded-full flex items-center justify-center cursor-pointer transition-all"
-              style={recording ? {
-                background: "rgba(168, 74, 40, 0.2)",
-                border: "1px solid rgba(168, 74, 40, 0.7)",
-                color: "#e07a55",
-                boxShadow: "0 0 20px rgba(168,74,40,0.25)",
-              } : {
-                background: "rgba(201, 146, 58, 0.1)",
-                border: "1px solid rgba(201,146,58,0.5)",
-                color: "#c9923a",
-              }}
-            >
-              {recording ? <MicOff size={22} /> : <Mic size={22} />}
-            </motion.button>
+          {/* Mic button */}
+          <motion.button
+            onClick={toggleRecording}
+            whileTap={{ scale: 0.88 }}
+            animate={recording ? { scale: [1, 1.1, 1], rotate: [0, -5, 5, 0] } : { scale: 1 }}
+            transition={recording ? { duration: 0.6, repeat: Infinity } : {}}
+            className="w-20 h-20 rounded-full flex items-center justify-center cursor-pointer font-bold text-white text-2xl"
+            style={recording ? {
+              background: "#ff3838",
+              border: "4px solid #1a1a1a",
+              boxShadow: "5px 5px 0 #1a1a1a",
+            } : {
+              background: "#c04bff",
+              border: "4px solid #1a1a1a",
+              boxShadow: "5px 5px 0 #1a1a1a",
+            }}
+          >
+            {recording ? <MicOff size={30} /> : <Mic size={30} />}
+          </motion.button>
 
-            <AnimatePresence mode="wait">
-              {recording && (
-                <motion.p
-                  key="rec"
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  exit={{ opacity: 0 }}
-                  className="text-xs tracking-widest"
-                  style={{ color: "#e07a55" }}
-                >
-                  ● recording
-                </motion.p>
-              )}
-              {audioUrl && !recording && (
-                <motion.div
-                  key="done"
-                  initial={{ opacity: 0, y: 4 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  className="flex flex-col items-center gap-2 w-full"
-                >
-                  <p className="text-xs tracking-widest" style={{ color: "#c9923a" }}>✓ Honk captured</p>
-                  {/* eslint-disable-next-line jsx-a11y/media-has-caption */}
-                  <audio src={audioUrl} controls className="w-full h-10" />
-                  <button
-                    onClick={() => setAudioUrl(null)}
-                    className="text-xs tracking-widest underline cursor-pointer"
-                    style={{ color: "rgba(237,226,204,0.35)" }}
-                  >
-                    re-record
-                  </button>
-                </motion.div>
-              )}
-            </AnimatePresence>
-
-            {!audioUrl && !recording && (
-              <p className="text-xs text-center" style={{ color: "rgba(237,226,204,0.3)" }}>
-                press to record your honk
-              </p>
+          <AnimatePresence mode="wait">
+            {recording && (
+              <motion.p key="rec" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="font-bold text-sm" style={{ color: "#ff3838" }}>
+                🔴 Recording your honk...
+              </motion.p>
             )}
-          </div>
+            {audioUrl && !recording && (
+              <motion.div key="done" initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} className="flex flex-col items-center gap-2 w-full">
+                <p className="text-sm font-bold" style={{ color: "#00a8cc" }}>✅ Honk captured!</p>
+                {/* eslint-disable-next-line jsx-a11y/media-has-caption */}
+                <audio src={audioUrl} controls className="w-full min-w-[280px] h-10" />
+                <button onClick={() => setAudioUrl(null)} className="text-xs underline cursor-pointer text-dark/50">Re-record</button>
+              </motion.div>
+            )}
+          </AnimatePresence>
+
+          {!audioUrl && !recording && (
+            <p className="text-xs text-dark/50 text-center font-medium">Press to record your world-class honk</p>
+          )}
         </motion.div>
       </div>
 
-      {/* Bottom rule */}
-      <div className="rule w-full max-w-2xl" />
-
       {/* Submit */}
-      <motion.div
-        initial={{ opacity: 0, y: 10 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.45 }}
-      >
+      <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.45 }}>
         <GooseButton size="lg" onClick={handleSubmit}>
-          Goose Me
+          Goose Me! 🪿
         </GooseButton>
       </motion.div>
     </main>

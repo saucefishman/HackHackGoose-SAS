@@ -1,136 +1,120 @@
 @import "tailwindcss";
 
 :root {
-  --bg: #080e0a;
-  --surface: #0d1a10;
-  --surface-2: #112016;
-  --surface-3: #172a1c;
-  --gold: #c9923a;
-  --gold-light: #dfa84d;
-  --gold-pale: rgba(201, 146, 58, 0.1);
-  --ivory: #ede2cc;
-  --ivory-dim: rgba(237, 226, 204, 0.5);
-  --ivory-faint: rgba(237, 226, 204, 0.2);
-  --rust: #a84a28;
-  --border: rgba(201, 146, 58, 0.18);
-  --border-mid: rgba(201, 146, 58, 0.35);
-  --border-bright: rgba(201, 146, 58, 0.6);
+  --bg: #fffbee;
+  --dark: #1a1a1a;
+  --pink: #ff1f7d;
+  --yellow: #ffe600;
+  --lime: #8aff3c;
+  --cyan: #00c8ff;
+  --orange: #ff6b00;
+  --purple: #c04bff;
+  --red: #ff3838;
+
+  --pink-light: #ffd6ea;
+  --yellow-light: #fff8b0;
+  --lime-light: #e8ff9e;
+  --cyan-light: #ccf5ff;
+  --orange-light: #ffe0c8;
+  --purple-light: #edd6ff;
 }
 
 @theme inline {
   --color-bg: var(--bg);
-  --color-surface: var(--surface);
-  --color-surface-2: var(--surface-2);
-  --color-surface-3: var(--surface-3);
-  --color-gold: var(--gold);
-  --color-gold-light: var(--gold-light);
-  --color-ivory: var(--ivory);
-  --color-rust: var(--rust);
-  --font-display: var(--font-playfair);
-  --font-body: var(--font-ibm-mono);
-  --font-sans: var(--font-ibm-mono);
+  --color-dark: var(--dark);
+  --color-pink: var(--pink);
+  --color-yellow: var(--yellow);
+  --color-lime: var(--lime);
+  --color-cyan: var(--cyan);
+  --color-orange: var(--orange);
+  --color-purple: var(--purple);
+  --color-red: var(--red);
+  --color-pink-light: var(--pink-light);
+  --color-yellow-light: var(--yellow-light);
+  --color-lime-light: var(--lime-light);
+  --color-cyan-light: var(--cyan-light);
+  --color-orange-light: var(--orange-light);
+  --color-purple-light: var(--purple-light);
+  --font-display: var(--font-lilita);
+  --font-sans: var(--font-fredoka);
 }
 
 body {
   background: var(--bg);
-  color: var(--ivory);
-  font-family: var(--font-ibm-mono), "Courier New", monospace;
+  color: var(--dark);
+  font-family: var(--font-fredoka), "Arial Rounded MT Bold", Arial, sans-serif;
   -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
 }
 
-/* Atmospheric grain overlay */
-body::after {
-  content: "";
-  position: fixed;
-  inset: 0;
-  z-index: 9999;
-  pointer-events: none;
-  opacity: 0.045;
-  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-  background-size: 150px;
+/* Dot pattern background */
+.dot-bg {
+  background-image: radial-gradient(circle, rgba(0, 0, 0, 0.08) 1.5px, transparent 1.5px);
+  background-size: 22px 22px;
 }
 
-/* Typography helpers */
-.font-display {
-  font-family: var(--font-playfair), Georgia, "Times New Roman", serif;
-}
-
-/* Gold ruled line */
-.rule {
-  border: none;
-  height: 1px;
-  background: linear-gradient(
-    to right,
-    transparent,
-    rgba(201, 146, 58, 0.45),
-    transparent
-  );
-  width: 100%;
-}
-
-/* Glow ring for goose avatar */
-.glow-gold {
-  box-shadow: 0 0 0 1px rgba(201, 146, 58, 0.4),
-    0 0 24px rgba(201, 146, 58, 0.12),
-    0 0 60px rgba(201, 146, 58, 0.06);
-}
-
-/* Card styles */
+/* Neo-brutalist card */
 .card {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 4px;
+  background: white;
+  border: 3px solid var(--dark);
+  box-shadow: 6px 6px 0px var(--dark);
 }
 
-.card-elevated {
-  background: var(--surface-2);
-  border: 1px solid var(--border-mid);
-  border-radius: 4px;
+.card-pink {
+  background: var(--pink-light);
+  border: 3px solid var(--dark);
+  box-shadow: 6px 6px 0px var(--dark);
 }
 
-/* Decorative corner brackets */
-.bracket::before,
-.bracket::after {
-  content: "";
-  position: absolute;
-  width: 12px;
-  height: 12px;
-  border-color: rgba(201, 146, 58, 0.45);
-  border-style: solid;
+.card-yellow {
+  background: var(--yellow-light);
+  border: 3px solid var(--dark);
+  box-shadow: 6px 6px 0px var(--dark);
 }
 
-.bracket::before {
-  top: 8px;
-  left: 8px;
-  border-width: 1px 0 0 1px;
+.card-lime {
+  background: var(--lime-light);
+  border: 3px solid var(--dark);
+  box-shadow: 6px 6px 0px var(--dark);
 }
 
-.bracket::after {
-  bottom: 8px;
-  right: 8px;
-  border-width: 0 1px 1px 0;
+.card-cyan {
+  background: var(--cyan-light);
+  border: 3px solid var(--dark);
+  box-shadow: 6px 6px 0px var(--dark);
 }
 
-/* Input styles */
+.card-purple {
+  background: var(--purple-light);
+  border: 3px solid var(--dark);
+  box-shadow: 6px 6px 0px var(--dark);
+}
+
+/* Wiggle on hover utility */
+@keyframes wiggle {
+  0%, 100% { transform: rotate(0deg); }
+  25% { transform: rotate(-3deg); }
+  75% { transform: rotate(3deg); }
+}
+
+/* Input */
 input[type="text"],
-input[type="password"],
-input[type="email"] {
-  background: var(--bg);
-  border: 1px solid var(--border-mid);
-  color: var(--ivory);
-  font-family: var(--font-ibm-mono), monospace;
-  transition: border-color 0.2s, box-shadow 0.2s;
+input[type="password"] {
+  font-family: var(--font-fredoka), sans-serif;
+  background: white;
+  border: 3px solid var(--dark);
+  color: var(--dark);
+  border-radius: 12px;
+  padding: 10px 16px;
+  font-size: 1rem;
+  transition: box-shadow 0.15s;
 }
 
 input[type="text"]:focus,
-input[type="password"]:focus,
-input[type="email"]:focus {
+input[type="password"]:focus {
   outline: none;
-  border-color: var(--gold);
-  box-shadow: 0 0 0 3px rgba(201, 146, 58, 0.1);
+  box-shadow: 4px 4px 0px var(--dark);
 }
 
 input::placeholder {
-  color: var(--ivory-faint);
+  color: rgba(26, 26, 26, 0.35);
 }

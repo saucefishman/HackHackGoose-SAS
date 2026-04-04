@@ -19,7 +19,8 @@ export default function GooseRunning({ radius = 90 }: GooseRunningProps) {
         style={{
           width: radius * 2,
           height: radius * 2,
-          border: "1px dashed rgba(201,146,58,0.3)",
+          border: "4px dashed #1a1a1a",
+          opacity: 0.25,
         }}
       />
 

@@ -10,36 +10,41 @@ const mockMatches = [
     name: "Honkzilla McFlap",
     bio: "Enjoys long walks by the pond and startling cyclists",
     compatibility: 97,
-    bodyColor: "#f5e6c8",
-    beakColor: "#c9923a",
+    bodyColor: "#ffe066",
+    beakColor: "#ff6b00",
+    cardColor: "#fff8b0",
   },
   {
     name: "Gertrude Waddles",
     bio: "Professional bread-stealer, amateur philosopher",
     compatibility: 91,
-    bodyColor: "#ede2cc",
-    beakColor: "#c9923a",
+    bodyColor: "#fffde0",
+    beakColor: "#ff6b00",
+    cardColor: "#ffd6ea",
   },
   {
     name: "Sir Hissington III",
     bio: "Old money. Old pond. Enormous honk.",
     compatibility: 85,
-    bodyColor: "#d5e8f0",
-    beakColor: "#7ab8d0",
+    bodyColor: "#cceeff",
+    beakColor: "#00c8ff",
+    cardColor: "#ccf5ff",
   },
   {
     name: "Goosebump McGee",
     bio: "Loves honking at nothing in particular, just vibes",
     compatibility: 79,
-    bodyColor: "#f0dde8",
-    beakColor: "#b06080",
+    bodyColor: "#e8d0ff",
+    beakColor: "#c04bff",
+    cardColor: "#edd6ff",
   },
   {
     name: "Featherina Von Quack",
     bio: "Influencer. 4.2M feather-followers. Very suspicious of ducks.",
     compatibility: 74,
-    bodyColor: "#d5eed8",
-    beakColor: "#4a9e5c",
+    bodyColor: "#d0ffcc",
+    beakColor: "#5caa3c",
+    cardColor: "#e8ff9e",
   },
 ];
 
@@ -47,89 +52,79 @@ export default function MatchesPage() {
   const router = useRouter();
 
   return (
-    <main
-      className="min-h-screen flex flex-col"
-      style={{ background: "radial-gradient(ellipse at 50% 0%, #0f2418 0%, #080e0a 55%)" }}
-    >
-      {/* Sticky header */}
+    <main className="min-h-screen flex flex-col dot-bg" style={{ background: "#fffbee" }}>
+
+      {/* Header */}
       <div
-        className="sticky top-0 z-10 px-6 py-5 text-center"
-        style={{
-          background: "rgba(8,14,10,0.9)",
-          backdropFilter: "blur(12px)",
-          borderBottom: "1px solid rgba(201,146,58,0.18)",
-        }}
+        className="px-6 py-5 text-center sticky top-0 z-10"
+        style={{ background: "#c04bff", borderBottom: "4px solid #1a1a1a" }}
       >
-        <p className="text-[10px] tracking-[0.45em] uppercase mb-1" style={{ color: "rgba(201,146,58,0.6)" }}>
-          Compatibility Report
-        </p>
         <h1
-          className="font-display italic font-bold"
-          style={{ fontFamily: "var(--font-playfair), Georgia, serif", fontSize: "1.9rem", color: "#c9923a" }}
+          className="text-4xl text-white"
+          style={{ fontFamily: "var(--font-lilita), Impact, sans-serif", WebkitTextStroke: "1px #1a1a1a" }}
         >
-          Your Flock
+          Your Flock 🪿
         </h1>
-        <p className="text-xs mt-1 tracking-widest" style={{ color: "rgba(237,226,204,0.35)" }}>
-          These geese honk your frequency
-        </p>
+        <p className="text-white/80 font-semibold text-sm mt-0.5">These geese honk your frequency</p>
       </div>
 
       {/* Match list */}
-      <div className="flex-1 flex flex-col items-center px-4 py-6 gap-2.5 max-w-lg mx-auto w-full">
+      <div className="flex-1 flex flex-col items-center px-4 py-6 gap-4 max-w-lg mx-auto w-full">
         {mockMatches.length > 0 ? (
           <>
             {mockMatches.map((match, i) => (
               <motion.div
                 key={match.name}
-                initial={{ opacity: 0, x: -16 }}
+                initial={{ opacity: 0, x: -24 }}
                 animate={{ opacity: 1, x: 0 }}
-                transition={{ delay: i * 0.08, duration: 0.5, ease: "easeOut" }}
+                transition={{ delay: i * 0.1, type: "spring", stiffness: 240, damping: 20 }}
                 className="w-full"
               >
-                <ProfileCard {...match} />
+                <ProfileCard
+                  name={match.name}
+                  bio={match.bio}
+                  compatibility={match.compatibility}
+                  bodyColor={match.bodyColor}
+                  beakColor={match.beakColor}
+                  cardColor={match.cardColor}
+                />
               </motion.div>
             ))}
 
-            <motion.div
+            <motion.p
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
-              transition={{ delay: 0.55 }}
-              className="flex items-center gap-4 w-full mt-4"
+              transition={{ delay: 0.65 }}
+              className="text-sm text-dark/40 text-center mt-2 font-semibold"
             >
-              <div className="h-px flex-1" style={{ background: "rgba(201,146,58,0.15)" }} />
-              <p className="text-[10px] tracking-widest" style={{ color: "rgba(237,226,204,0.25)" }}>
-                End of the pond
-              </p>
-              <div className="h-px flex-1" style={{ background: "rgba(201,146,58,0.15)" }} />
-            </motion.div>
+              🪿 You&apos;ve reached the end of the pond
+            </motion.p>
           </>
         ) : (
           <motion.div
-            initial={{ opacity: 0, scale: 0.95 }}
+            initial={{ opacity: 0, scale: 0.9 }}
             animate={{ opacity: 1, scale: 1 }}
             className="flex-1 flex flex-col items-center justify-center gap-4 text-center py-20"
           >
-            <span className="text-5xl opacity-40">🪿</span>
-            <p
-              className="font-display italic font-semibold text-xl"
-              style={{ fontFamily: "var(--font-playfair), Georgia, serif", color: "#c9923a" }}
-            >
+            <motion.span
+              className="text-7xl"
+              animate={{ rotate: [0, -10, 10, 0] }}
+              transition={{ duration: 2, repeat: Infinity }}
+            >🪿</motion.span>
+            <p className="font-bold text-2xl" style={{ fontFamily: "var(--font-lilita)", color: "#ff1f7d" }}>
               The pond is empty.
             </p>
-            <p className="text-sm tracking-widest" style={{ color: "rgba(237,226,204,0.35)" }}>
-              Honk louder.
-            </p>
+            <p className="text-dark/60 font-semibold">Honk louder.</p>
           </motion.div>
         )}
 
-        {/* Back button */}
         <motion.div
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
-          transition={{ delay: 0.65 }}
-          className="mt-3"
+          transition={{ delay: 0.75 }}
+          className="mt-2"
         >
-          <GooseButton variant="ghost" onClick={() => router.push("/profile")}>
+          <GooseButton variant="secondary" onClick={() => router.push("/profile")}>
             ← Back to Profile
           </GooseButton>
         </motion.div>

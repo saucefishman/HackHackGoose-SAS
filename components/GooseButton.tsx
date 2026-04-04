@@ -12,50 +12,53 @@ interface GooseButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 
 const variantStyles = {
   primary: {
-    background: "rgba(201, 146, 58, 0.12)",
-    border: "1px solid rgba(201, 146, 58, 0.6)",
-    color: "#dfa84d",
+    background: "#ffe600",
+    border: "3px solid #1a1a1a",
+    color: "#1a1a1a",
+    boxShadow: "5px 5px 0px #1a1a1a",
   },
   secondary: {
-    background: "rgba(237, 226, 204, 0.05)",
-    border: "1px solid rgba(237, 226, 204, 0.2)",
-    color: "rgba(237, 226, 204, 0.7)",
+    background: "white",
+    border: "3px solid #1a1a1a",
+    color: "#1a1a1a",
+    boxShadow: "5px 5px 0px #1a1a1a",
   },
   ghost: {
     background: "transparent",
-    border: "1px solid rgba(201, 146, 58, 0.3)",
-    color: "rgba(201, 146, 58, 0.7)",
+    border: "3px solid #1a1a1a",
+    color: "#1a1a1a",
+    boxShadow: "none",
   },
 };
 
-const hoverVariantStyles = {
-  primary: { background: "rgba(201, 146, 58, 0.22)", borderColor: "rgba(201,146,58,0.9)", color: "#f0c060" },
-  secondary: { background: "rgba(237, 226, 204, 0.09)", borderColor: "rgba(237,226,204,0.4)" },
-  ghost: { background: "rgba(201, 146, 58, 0.08)", borderColor: "rgba(201,146,58,0.55)" },
-};
-
 const sizeClasses = {
-  sm: "px-3 py-1.5 text-xs tracking-[0.2em]",
-  md: "px-5 py-2 text-xs tracking-[0.22em]",
-  lg: "px-7 py-3 text-xs tracking-[0.25em]",
+  sm: "px-4 py-1.5 text-sm rounded-xl",
+  md: "px-6 py-2.5 text-base rounded-2xl",
+  lg: "px-8 py-3.5 text-xl rounded-2xl",
 };
 
 const GooseButton = forwardRef<HTMLButtonElement, GooseButtonProps>(
-  ({ asChild = false, variant = "primary", size = "md", className = "", style, children, ...props }, ref) => {
+  ({ asChild = false, variant = "primary", size = "md", className = "", children, ...props }, ref) => {
     const Comp = asChild ? Slot : "button";
 
     return (
       <motion.div
-        whileHover={hoverVariantStyles[variant]}
-        whileTap={{ scale: 0.96 }}
-        transition={{ duration: 0.15 }}
+        whileHover={{ scale: 1.06, rotate: -1.5 }}
+        whileTap={{
+          scale: 0.94,
+          rotate: 2,
+          boxShadow: "2px 2px 0px #1a1a1a",
+          x: 3,
+          y: 3,
+        }}
+        transition={{ type: "spring", stiffness: 500, damping: 18 }}
         className="inline-block"
         style={variantStyles[variant]}
       >
         <Comp
           ref={ref}
-          className={`uppercase font-medium cursor-pointer transition-colors duration-150 block ${sizeClasses[size]} ${className}`}
-          style={{ background: "transparent", border: "none", color: "inherit", ...style }}
+          className={`font-bold cursor-pointer block ${sizeClasses[size]} ${className}`}
+          style={{ background: "transparent", border: "none", color: "inherit" }}
           {...props}
         >
           {children}
