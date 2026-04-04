@@ -22,12 +22,12 @@ const personality =
 
 export default function ProfilePage() {
   const router = useRouter();
-  const [photoDataUrl, setPhotoDataUrl] = useState<string | null>(null);
+  const [goosePortraitUrl, setGoosePortraitUrl] = useState<string | null>(null);
   const [audioUrl, setAudioUrl] = useState<string | null>(null);
 
   useEffect(() => {
     if (typeof window !== "undefined") {
-      setPhotoDataUrl(sessionStorage.getItem("goose_photo") || null);
+      setGoosePortraitUrl(sessionStorage.getItem("goose_portrait") || null);
       setAudioUrl(sessionStorage.getItem("goose_audio") || null);
     }
   }, []);
@@ -62,9 +62,9 @@ export default function ProfilePage() {
             className="w-36 h-36 rounded-full overflow-hidden flex items-center justify-center"
             style={{ border: "5px solid #1a1a1a", boxShadow: "6px 6px 0 #ff1f7d, 12px 12px 0 #1a1a1a", background: "#ccf5ff" }}
           >
-            {photoDataUrl ? (
+            {goosePortraitUrl ? (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={photoDataUrl} alt="Your goose form" className="w-full h-full object-cover" />
+              <img src={goosePortraitUrl} alt="Your AI goose portrait" className="w-full h-full object-cover" />
             ) : (
               <GooseSVG size={100} bodyColor="#fffde0" beakColor="#ff6b00" />
             )}

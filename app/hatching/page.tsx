@@ -4,14 +4,17 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import GooseRunning from "@/components/GooseRunning";
+import { createClient } from "@/lib/supabase/client";
 
 const messages = [
-  "Counting your feathers... 🪶",
-  "Locating your honk... 📢",
-  "Applying beak... 🟠",
-  "Fluffing your tail... 💨",
-  "Calibrating waddle... 🦆",
-  "You're about to become a goose! 🪿",
+  "Counting your feathers...",
+  "Locating your honk...",
+  "Applying beak...",
+  "Fluffing your tail...",
+  "Calibrating waddle...",
+  "Reading your honk energy...",
+  "Consulting the gay geese council...",
+  "We're generating your goose profile now...",
 ];
 
 const STRIPE_COLORS = ["#ff1f7d", "#ffe600", "#8aff3c", "#00c8ff", "#c04bff", "#ff6b00"];
@@ -30,16 +33,52 @@ export default function HatchingPage() {
       setStripeOffset((o) => (o + 1) % 60);
     }, 30);
 
-    const timeout = setTimeout(() => {
-      clearInterval(interval);
-      clearInterval(stripeInterval);
-      router.push("/profile");
-    }, 4200);
+    async function analyzeAndNavigate() {
+      try {
+        const audioUrl = sessionStorage.getItem("goose_audio");
+        const photoDataUrl = sessionStorage.getItem("goose_photo") ?? "";
+
+        // Get the auth session so the route can write as this user
+        const supabase = createClient();
+        const { data: { session } } = await supabase.auth.getSession();
+        const accessToken = session?.access_token ?? "";
+
+        if (audioUrl) {
+          // Fetch the blob from the blob URL captured in the form page
+          const audioBlob = await fetch(audioUrl).then((r) => r.blob());
+
+          const formData = new FormData();
+          formData.append("audio", audioBlob, "honk.webm");
+          formData.append("accessToken", accessToken);
+          formData.append("photoDataUrl", photoDataUrl);
+
+          const res = await fetch("/api/analyze-audio", {
+            method: "POST",
+            body: formData,
+          });
+
+          if (res.ok) {
+            const { personality } = await res.json();
+            sessionStorage.setItem("goose_personality", JSON.stringify(personality));
+          } else {
+            const body = await res.json().catch(() => ({}));
+            console.error("Audio analysis failed:", body.error, body.detail);
+          }
+        }
+      } catch (err) {
+        console.error("Hatching error:", err);
+        // Don't block navigation — proceed even if analysis fails
+      } finally {
+        clearInterval(interval);
+        router.push("/profile");
+      }
+    }
+
+    analyzeAndNavigate();
 
     return () => {
       clearInterval(interval);
       clearInterval(stripeInterval);
-      clearTimeout(timeout);
     };
   }, [router]);
 
