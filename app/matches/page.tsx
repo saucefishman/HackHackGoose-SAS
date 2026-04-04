@@ -212,10 +212,12 @@ export default function MatchesPage() {
   async function swipe(direction: "like" | "pass") {
     if (!current || !myUserId) return;
     stopHonk();
-    playSwipeSound(direction);
-    if (direction === "pass") {
+    if (direction === "like") {
+      playSwipeSound("like");
+    } else {
+      // Pass: either FAHHH only (clip disabled) or video clip — never both FAHHH + clip audio.
       if (hidePassVideoForever) {
-        playFahhhPassSound();
+        playSwipeSound("pass");
       } else {
         setPassClipLoadFailed(false);
         setPassClipMountKey((k) => k + 1);
