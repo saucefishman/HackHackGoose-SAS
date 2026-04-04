@@ -34,23 +34,35 @@ export default function HonkPlayer({ audioUrl, label = "Play My Honk" }: HonkPla
   return (
     <motion.button
       onClick={toggle}
-      whileHover={{ scale: 1.08 }}
-      whileTap={{ scale: 0.92 }}
-      className="flex items-center gap-3 px-5 py-3 bg-goose-yellow border-2 border-goose-dark rounded-2xl shadow-[3px_3px_0px_#2c2c1e] font-semibold text-goose-dark hover:bg-goose-orange hover:text-white transition-colors cursor-pointer"
+      whileHover={{
+        background: "rgba(201, 146, 58, 0.18)",
+        borderColor: "rgba(201,146,58,0.7)",
+      }}
+      whileTap={{ scale: 0.96 }}
+      transition={{ duration: 0.15 }}
+      className="flex items-center gap-3 px-5 py-2.5 cursor-pointer"
+      style={{
+        background: "rgba(201, 146, 58, 0.08)",
+        border: "1px solid rgba(201,146,58,0.4)",
+        color: "#dfa84d",
+      }}
     >
-      {/* Beak icon */}
-      <svg width="28" height="28" viewBox="0 0 28 28" fill="none">
-        <ellipse cx="14" cy="14" rx="11" ry="11" fill="white" stroke="#2c2c1e" strokeWidth="2" />
-        <path d="M10 13 L20 10 L10 17 Z" fill="#ff7a00" stroke="#2c2c1e" strokeWidth="1.2" strokeLinejoin="round" />
-        {playing && (
-          <>
-            <line x1="22" y1="10" x2="25" y2="8" stroke="#ff7a00" strokeWidth="2" strokeLinecap="round" />
-            <line x1="23" y1="14" x2="27" y2="14" stroke="#ff7a00" strokeWidth="2" strokeLinecap="round" />
-            <line x1="22" y1="18" x2="25" y2="20" stroke="#ff7a00" strokeWidth="2" strokeLinecap="round" />
-          </>
-        )}
-      </svg>
-      <span>{playing ? "HONKING... 🔊" : label}</span>
+      {/* Waveform icon */}
+      <div className="flex items-center gap-[3px] h-4">
+        {[3, 6, 4, 7, 5, 3, 6].map((h, i) => (
+          <motion.div
+            key={i}
+            className="w-[2px] rounded-full"
+            style={{ background: "#c9923a", height: playing ? undefined : h * 1.5 }}
+            animate={playing ? { height: [h, h * 2.2, h, h * 1.6, h] } : { height: h * 1.5 }}
+            transition={playing ? { duration: 0.6, repeat: Infinity, delay: i * 0.07 } : {}}
+          />
+        ))}
+      </div>
+
+      <span className="text-xs tracking-[0.2em] uppercase">
+        {playing ? "Honking..." : label}
+      </span>
     </motion.button>
   );
 }

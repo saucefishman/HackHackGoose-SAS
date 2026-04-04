@@ -27,58 +27,88 @@ export default function LoginPage() {
   };
 
   return (
-    <main className="min-h-screen flex items-center justify-center bg-goose-green p-6">
-      {/* Floating geese in background */}
-      <div className="absolute top-8 left-4 opacity-20">
-        <GooseSVG size={60} />
+    <main
+      className="min-h-screen flex items-center justify-center p-6 relative overflow-hidden"
+      style={{ background: "radial-gradient(ellipse at 50% 30%, #0f2418 0%, #080e0a 70%)" }}
+    >
+      {/* Faint background geese */}
+      <div className="absolute top-10 left-6 opacity-[0.04] pointer-events-none">
+        <GooseSVG size={100} bodyColor="#ede2cc" beakColor="#c9923a" />
       </div>
-      <div className="absolute bottom-16 right-8 opacity-20">
-        <GooseSVG size={80} />
+      <div className="absolute bottom-14 right-8 opacity-[0.06] pointer-events-none">
+        <GooseSVG size={130} bodyColor="#ede2cc" beakColor="#c9923a" />
       </div>
-      <div className="absolute top-1/3 right-4 opacity-15">
-        <GooseSVG size={50} bodyColor="#f5c842" />
+      <div className="absolute top-1/2 right-6 -translate-y-1/2 opacity-[0.04] pointer-events-none">
+        <GooseSVG size={80} bodyColor="#ede2cc" beakColor="#c9923a" />
       </div>
 
       <motion.div
-        initial={{ opacity: 0, y: 30, scale: 0.95 }}
+        initial={{ opacity: 0, y: 24, scale: 0.97 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
-        transition={{ type: "spring", stiffness: 200, damping: 20 }}
-        className="relative bg-goose-white border-2 border-goose-dark rounded-3xl shadow-[6px_6px_0px_#2c2c1e] p-8 w-full max-w-sm"
+        transition={{ duration: 0.6, ease: "easeOut" }}
+        className="relative w-full max-w-sm bracket"
+        style={{
+          background: "var(--surface)",
+          border: "1px solid rgba(201,146,58,0.35)",
+          padding: "2.5rem 2rem",
+        }}
       >
-        {/* Goose with hat */}
-        <div className="flex justify-center mb-2">
+        {/* Corner bracket decoration */}
+        <div className="absolute top-3 left-3 w-3 h-3" style={{ borderTop: "1px solid rgba(201,146,58,0.5)", borderLeft: "1px solid rgba(201,146,58,0.5)" }} />
+        <div className="absolute top-3 right-3 w-3 h-3" style={{ borderTop: "1px solid rgba(201,146,58,0.5)", borderRight: "1px solid rgba(201,146,58,0.5)" }} />
+        <div className="absolute bottom-3 left-3 w-3 h-3" style={{ borderBottom: "1px solid rgba(201,146,58,0.5)", borderLeft: "1px solid rgba(201,146,58,0.5)" }} />
+        <div className="absolute bottom-3 right-3 w-3 h-3" style={{ borderBottom: "1px solid rgba(201,146,58,0.5)", borderRight: "1px solid rgba(201,146,58,0.5)" }} />
+
+        {/* Header */}
+        <div className="flex flex-col items-center gap-4 mb-8">
           <div className="relative">
-            <GooseSVG size={90} />
-            {/* Detective hat */}
-            <div className="absolute -top-2 left-1/2 -translate-x-1/2 w-10 h-5 bg-goose-dark rounded-t-lg border border-goose-dark" />
-            <div className="absolute top-2 left-1/2 -translate-x-1/2 w-14 h-2 bg-goose-dark rounded" />
+            <div
+              className="absolute inset-0 rounded-full blur-2xl -z-10"
+              style={{ background: "radial-gradient(circle, rgba(201,146,58,0.2) 0%, transparent 70%)", transform: "scale(2)" }}
+            />
+            <GooseSVG size={72} bodyColor="#f0e2c0" beakColor="#c9923a" />
+          </div>
+
+          <div className="text-center">
+            <p className="text-[10px] tracking-[0.45em] uppercase mb-2" style={{ color: "rgba(201,146,58,0.6)" }}>
+              Credentials Required
+            </p>
+            <h1
+              className="font-display italic font-bold"
+              style={{ fontFamily: "var(--font-playfair), Georgia, serif", fontSize: "1.8rem", color: "#c9923a", lineHeight: 1.1 }}
+            >
+              Who Goes There?
+            </h1>
           </div>
         </div>
 
-        <h1 className="text-3xl font-bold text-goose-dark text-center mb-6">
-          Who goes there? 🪿
-        </h1>
+        {/* Divider */}
+        <div className="rule mb-7" />
 
-        <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-          <div className="flex flex-col gap-1">
-            <label className="text-sm font-semibold text-goose-dark">Goose Name</label>
+        <form onSubmit={handleSubmit} className="flex flex-col gap-5">
+          <div className="flex flex-col gap-1.5">
+            <label className="text-[10px] tracking-[0.35em] uppercase" style={{ color: "rgba(201,146,58,0.7)" }}>
+              Goose Name
+            </label>
             <input
               type="text"
               value={username}
               onChange={(e) => { setUsername(e.target.value); setError(""); }}
-              placeholder="Your goose name"
-              className="px-4 py-3 border-2 border-goose-dark rounded-xl bg-white focus:outline-none focus:border-goose-blue focus:ring-2 focus:ring-goose-blue/30 transition-colors text-goose-dark placeholder:text-goose-dark/40"
+              placeholder="your_goose_name"
+              className="w-full px-3 py-2.5 text-sm rounded-none"
             />
           </div>
 
-          <div className="flex flex-col gap-1">
-            <label className="text-sm font-semibold text-goose-dark">Secret Honk Code</label>
+          <div className="flex flex-col gap-1.5">
+            <label className="text-[10px] tracking-[0.35em] uppercase" style={{ color: "rgba(201,146,58,0.7)" }}>
+              Secret Honk Code
+            </label>
             <input
               type="password"
               value={password}
               onChange={(e) => { setPassword(e.target.value); setError(""); }}
-              placeholder="Secret honk code"
-              className="px-4 py-3 border-2 border-goose-dark rounded-xl bg-white focus:outline-none focus:border-goose-blue focus:ring-2 focus:ring-goose-blue/30 transition-colors text-goose-dark placeholder:text-goose-dark/40"
+              placeholder="••••••••"
+              className="w-full px-3 py-2.5 text-sm rounded-none"
             />
           </div>
 
@@ -86,15 +116,20 @@ export default function LoginPage() {
             <motion.p
               initial={{ opacity: 0, x: -4 }}
               animate={{ opacity: 1, x: 0 }}
-              className="text-sm text-red-600 font-medium bg-red-50 border border-red-200 rounded-xl px-3 py-2"
+              className="text-xs px-3 py-2 text-sm"
+              style={{
+                background: "rgba(168, 74, 40, 0.12)",
+                border: "1px solid rgba(168, 74, 40, 0.4)",
+                color: "#e07a55",
+              }}
             >
-              🪿 {error}
+              {error}
             </motion.p>
           )}
 
-          <div className="flex justify-center mt-2">
+          <div className="pt-2 flex justify-center">
             <GooseButton type="submit" size="lg">
-              HONK ME IN 🚪
+              Honk Me In
             </GooseButton>
           </div>
         </form>

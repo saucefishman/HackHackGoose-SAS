@@ -15,38 +15,73 @@ export default function ProfileCard({
   name,
   bio,
   compatibility,
-  bodyColor = "#fdfdf5",
-  beakColor = "#ff7a00",
+  bodyColor = "#ede2cc",
+  beakColor = "#c9923a",
 }: ProfileCardProps) {
+  const compatColor =
+    compatibility >= 90 ? "#c9923a" : compatibility >= 80 ? "#a8b865" : "rgba(237,226,204,0.5)";
+
   return (
     <motion.div
-      whileHover={{ y: -4, rotate: 0.5 }}
-      transition={{ type: "spring", stiffness: 300, damping: 20 }}
-      className="bg-goose-white border-2 border-goose-dark rounded-2xl shadow-[4px_4px_0px_#2c2c1e] p-4 flex items-center gap-4"
+      whileHover={{ y: -2 }}
+      transition={{ duration: 0.18 }}
+      className="flex items-center gap-4 px-4 py-3.5 relative"
+      style={{
+        background: "var(--surface)",
+        border: "1px solid rgba(201,146,58,0.18)",
+        transition: "border-color 0.2s",
+      }}
+      onMouseEnter={(e) => {
+        (e.currentTarget as HTMLElement).style.borderColor = "rgba(201,146,58,0.38)";
+      }}
+      onMouseLeave={(e) => {
+        (e.currentTarget as HTMLElement).style.borderColor = "rgba(201,146,58,0.18)";
+      }}
     >
       {/* Goose avatar */}
-      <div className="flex-shrink-0 bg-goose-blue rounded-full border-2 border-goose-dark p-2 w-16 h-16 flex items-center justify-center">
-        <GooseSVG size={48} bodyColor={bodyColor} beakColor={beakColor} />
+      <div
+        className="flex-shrink-0 w-14 h-14 rounded-full flex items-center justify-center overflow-hidden"
+        style={{
+          background: "rgba(201,146,58,0.07)",
+          border: "1px solid rgba(201,146,58,0.3)",
+        }}
+      >
+        <GooseSVG size={44} bodyColor={bodyColor} beakColor={beakColor} />
       </div>
 
       {/* Info */}
       <div className="flex-1 min-w-0">
-        <div className="flex items-center gap-2 mb-1">
-          <span className="font-bold text-goose-dark text-lg truncate">{name}</span>
-          <span className="flex-shrink-0 text-xs font-bold bg-goose-yellow border border-goose-dark rounded-full px-2 py-0.5">
-            {compatibility}% compatible
-          </span>
-        </div>
-        <p className="text-sm text-goose-dark opacity-75 truncate">{bio}</p>
+        <p
+          className="font-display font-semibold text-base truncate"
+          style={{ fontFamily: "var(--font-playfair), Georgia, serif", color: "#ede2cc" }}
+        >
+          {name}
+        </p>
+        <p className="text-xs mt-0.5 truncate" style={{ color: "rgba(237,226,204,0.45)" }}>
+          {bio}
+        </p>
       </div>
 
-      {/* Honk button */}
-      <motion.button
-        whileTap={{ scale: 0.85, rotate: -5 }}
-        className="flex-shrink-0 text-xs font-bold bg-goose-yellow border-2 border-goose-dark rounded-xl px-3 py-2 shadow-[2px_2px_0px_#2c2c1e] hover:bg-goose-orange hover:text-white transition-colors cursor-pointer"
-      >
-        HONK 🪿
-      </motion.button>
+      {/* Compatibility + Honk */}
+      <div className="flex-shrink-0 flex flex-col items-end gap-2">
+        <span
+          className="text-xs tabular-nums font-medium tracking-wide"
+          style={{ color: compatColor }}
+        >
+          {compatibility}%
+        </span>
+        <motion.button
+          whileTap={{ scale: 0.88 }}
+          className="text-[10px] tracking-[0.2em] uppercase px-2.5 py-1 cursor-pointer"
+          style={{
+            background: "transparent",
+            border: "1px solid rgba(201,146,58,0.35)",
+            color: "rgba(201,146,58,0.7)",
+          }}
+        >
+          Honk
+        </motion.button>
+      </div>
     </motion.div>
   );
 }

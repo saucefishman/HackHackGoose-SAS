@@ -1,24 +1,136 @@
 @import "tailwindcss";
 
 :root {
-  --background: #e8f5e9;
-  --foreground: #2c2c1e;
+  --bg: #080e0a;
+  --surface: #0d1a10;
+  --surface-2: #112016;
+  --surface-3: #172a1c;
+  --gold: #c9923a;
+  --gold-light: #dfa84d;
+  --gold-pale: rgba(201, 146, 58, 0.1);
+  --ivory: #ede2cc;
+  --ivory-dim: rgba(237, 226, 204, 0.5);
+  --ivory-faint: rgba(237, 226, 204, 0.2);
+  --rust: #a84a28;
+  --border: rgba(201, 146, 58, 0.18);
+  --border-mid: rgba(201, 146, 58, 0.35);
+  --border-bright: rgba(201, 146, 58, 0.6);
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --color-goose-yellow: #f5c842;
-  --color-goose-orange: #ff7a00;
-  --color-goose-white: #fdfdf5;
-  --color-goose-green: #5c8a3c;
-  --color-goose-blue: #5bb8f5;
-  --color-goose-dark: #2c2c1e;
-  --font-sans: var(--font-fredoka);
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-surface-3: var(--surface-3);
+  --color-gold: var(--gold);
+  --color-gold-light: var(--gold-light);
+  --color-ivory: var(--ivory);
+  --color-rust: var(--rust);
+  --font-display: var(--font-playfair);
+  --font-body: var(--font-ibm-mono);
+  --font-sans: var(--font-ibm-mono);
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: var(--font-fredoka), "Arial Rounded MT Bold", Arial, sans-serif;
+  background: var(--bg);
+  color: var(--ivory);
+  font-family: var(--font-ibm-mono), "Courier New", monospace;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Atmospheric grain overlay */
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  pointer-events: none;
+  opacity: 0.045;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size: 150px;
+}
+
+/* Typography helpers */
+.font-display {
+  font-family: var(--font-playfair), Georgia, "Times New Roman", serif;
+}
+
+/* Gold ruled line */
+.rule {
+  border: none;
+  height: 1px;
+  background: linear-gradient(
+    to right,
+    transparent,
+    rgba(201, 146, 58, 0.45),
+    transparent
+  );
+  width: 100%;
+}
+
+/* Glow ring for goose avatar */
+.glow-gold {
+  box-shadow: 0 0 0 1px rgba(201, 146, 58, 0.4),
+    0 0 24px rgba(201, 146, 58, 0.12),
+    0 0 60px rgba(201, 146, 58, 0.06);
+}
+
+/* Card styles */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+}
+
+.card-elevated {
+  background: var(--surface-2);
+  border: 1px solid var(--border-mid);
+  border-radius: 4px;
+}
+
+/* Decorative corner brackets */
+.bracket::before,
+.bracket::after {
+  content: "";
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  border-color: rgba(201, 146, 58, 0.45);
+  border-style: solid;
+}
+
+.bracket::before {
+  top: 8px;
+  left: 8px;
+  border-width: 1px 0 0 1px;
+}
+
+.bracket::after {
+  bottom: 8px;
+  right: 8px;
+  border-width: 0 1px 1px 0;
+}
+
+/* Input styles */
+input[type="text"],
+input[type="password"],
+input[type="email"] {
+  background: var(--bg);
+  border: 1px solid var(--border-mid);
+  color: var(--ivory);
+  font-family: var(--font-ibm-mono), monospace;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+input[type="text"]:focus,
+input[type="password"]:focus,
+input[type="email"]:focus {
+  outline: none;
+  border-color: var(--gold);
+  box-shadow: 0 0 0 3px rgba(201, 146, 58, 0.1);
+}
+
+input::placeholder {
+  color: var(--ivory-faint);
 }

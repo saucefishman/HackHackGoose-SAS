@@ -2,14 +2,27 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { motion } from "framer-motion";
+import { motion, type Transition } from "framer-motion";
 import GooseSVG from "@/components/GooseSVG";
 import GooseButton from "@/components/GooseButton";
 import HonkPlayer from "@/components/HonkPlayer";
 
-const interests = ["Bread crumbs", "Aggressive waddling", "Hissing at joggers", "Pond politics", "Migration influencing"];
+const interests = [
+  "Bread crumbs",
+  "Aggressive waddling",
+  "Hissing at joggers",
+  "Pond politics",
+  "Migration influencing",
+];
+
 const personality =
   "A chaotic yet loveable goose with a honk that can shatter glass and a waddle that commands respect. Known for surprising picnickers and questioning authority. Fluent in honk.";
+
+const fadeUp = (delay: number) => ({
+  initial: { opacity: 0, y: 14 },
+  animate: { opacity: 1, y: 0 },
+  transition: { delay, duration: 0.55 } satisfies Transition,
+});
 
 export default function ProfilePage() {
   const router = useRouter();
@@ -24,71 +37,102 @@ export default function ProfilePage() {
   }, []);
 
   return (
-    <main className="min-h-screen bg-gradient-to-b from-goose-yellow/30 to-goose-blue/20 flex flex-col">
-      {/* Header band */}
-      <div className="bg-goose-yellow border-b-2 border-goose-dark px-6 py-4 text-center">
-        <h1 className="text-3xl font-bold text-goose-dark">Your Goose Profile 🪿</h1>
-        <p className="text-goose-dark/70 text-sm mt-0.5">Congratulations. You are now a goose.</p>
+    <main
+      className="min-h-screen flex flex-col"
+      style={{ background: "radial-gradient(ellipse at 50% 0%, #0f2418 0%, #080e0a 55%)" }}
+    >
+      {/* Header */}
+      <div
+        className="px-6 py-5 text-center"
+        style={{ borderBottom: "1px solid rgba(201,146,58,0.2)" }}
+      >
+        <p className="text-[10px] tracking-[0.45em] uppercase mb-1" style={{ color: "rgba(201,146,58,0.6)" }}>
+          Official Field Record
+        </p>
+        <h1
+          className="font-display italic font-bold"
+          style={{ fontFamily: "var(--font-playfair), Georgia, serif", fontSize: "1.9rem", color: "#c9923a" }}
+        >
+          Your Goose Profile
+        </h1>
       </div>
 
-      <div className="flex-1 flex flex-col items-center px-6 py-8 gap-6 max-w-lg mx-auto w-full">
+      <div className="flex-1 flex flex-col items-center px-5 py-8 gap-7 max-w-lg mx-auto w-full">
 
-        {/* Profile photo */}
-        <motion.div
-          initial={{ scale: 0.7, opacity: 0 }}
-          animate={{ scale: 1, opacity: 1 }}
-          transition={{ type: "spring", stiffness: 200, damping: 18 }}
-          className="relative"
-        >
-          <div className="w-36 h-36 rounded-full border-4 border-goose-orange shadow-[4px_4px_0px_#2c2c1e] overflow-hidden bg-goose-blue flex items-center justify-center">
+        {/* Photo */}
+        <motion.div {...fadeUp(0)} className="relative">
+          <div
+            className="w-32 h-32 rounded-full overflow-hidden flex items-center justify-center"
+            style={{
+              background: "var(--surface-2)",
+              border: "1px solid rgba(201,146,58,0.5)",
+              boxShadow: "0 0 0 4px rgba(201,146,58,0.08), 0 0 30px rgba(201,146,58,0.12)",
+            }}
+          >
             {photoDataUrl ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img src={photoDataUrl} alt="Your goose form" className="w-full h-full object-cover" />
             ) : (
-              <GooseSVG size={100} />
+              <GooseSVG size={88} bodyColor="#f0e2c0" beakColor="#c9923a" />
             )}
           </div>
-          {/* Goose badge */}
-          <div className="absolute -bottom-2 -right-2 bg-goose-yellow border-2 border-goose-dark rounded-full w-9 h-9 flex items-center justify-center text-lg">
+          {/* Badge */}
+          <div
+            className="absolute -bottom-1 -right-1 w-8 h-8 rounded-full flex items-center justify-center text-sm"
+            style={{
+              background: "var(--surface-2)",
+              border: "1px solid rgba(201,146,58,0.5)",
+              color: "#c9923a",
+            }}
+          >
             🪿
           </div>
         </motion.div>
 
-        {/* Name & description */}
-        <motion.div
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.15 }}
-          className="text-center"
-        >
-          <h2 className="text-4xl font-bold text-goose-dark">Gerald McHonk</h2>
-          <p className="text-goose-dark/60 text-sm mt-0.5">Certified Silly Goose · Level 47</p>
+        {/* Name */}
+        <motion.div {...fadeUp(0.1)} className="text-center">
+          <h2
+            className="font-display italic font-bold"
+            style={{ fontFamily: "var(--font-playfair), Georgia, serif", fontSize: "2.2rem", color: "#ede2cc" }}
+          >
+            Gerald McHonk
+          </h2>
+          <p className="text-xs tracking-widest mt-1" style={{ color: "rgba(201,146,58,0.6)" }}>
+            Certified Silly Goose · Level 47
+          </p>
         </motion.div>
+
+        {/* Rule */}
+        <div className="rule w-full" />
 
         {/* Personality */}
-        <motion.div
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.25 }}
-          className="bg-goose-white border-2 border-goose-dark rounded-2xl shadow-[3px_3px_0px_#2c2c1e] p-4 w-full"
-        >
-          <h3 className="font-bold text-goose-dark mb-2 text-sm uppercase tracking-wide">Goose Personality</h3>
-          <p className="text-goose-dark/80 text-sm leading-relaxed">{personality}</p>
+        <motion.div {...fadeUp(0.2)} className="w-full">
+          <p className="text-[10px] tracking-[0.4em] uppercase mb-3" style={{ color: "rgba(201,146,58,0.6)" }}>
+            Goose Personality
+          </p>
+          <p className="text-sm leading-relaxed" style={{ color: "rgba(237,226,204,0.7)" }}>
+            {personality}
+          </p>
         </motion.div>
 
+        {/* Rule */}
+        <div className="rule w-full" />
+
         {/* Interests */}
-        <motion.div
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.35 }}
-          className="w-full"
-        >
-          <h3 className="font-bold text-goose-dark mb-3 text-sm uppercase tracking-wide">Interests</h3>
+        <motion.div {...fadeUp(0.3)} className="w-full">
+          <p className="text-[10px] tracking-[0.4em] uppercase mb-3" style={{ color: "rgba(201,146,58,0.6)" }}>
+            Known Interests
+          </p>
           <div className="flex flex-wrap gap-2">
             {interests.map((interest) => (
               <span
                 key={interest}
-                className="px-3 py-1.5 bg-goose-green text-white text-sm font-medium rounded-full border-2 border-goose-dark shadow-[2px_2px_0px_#2c2c1e]"
+                className="px-3 py-1 text-xs tracking-wide"
+                style={{
+                  background: "rgba(201,146,58,0.08)",
+                  border: "1px solid rgba(201,146,58,0.3)",
+                  color: "#dfa84d",
+                }}
               >
                 {interest}
               </span>
@@ -96,23 +140,17 @@ export default function ProfilePage() {
           </div>
         </motion.div>
 
+        {/* Rule */}
+        <div className="rule w-full" />
+
         {/* Honk player */}
-        <motion.div
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.45 }}
-        >
-          <HonkPlayer audioUrl={audioUrl} label="Play My Honk 🔊" />
+        <motion.div {...fadeUp(0.4)}>
+          <HonkPlayer audioUrl={audioUrl} label="Play My Honk" />
         </motion.div>
 
-        {/* Navigation buttons */}
-        <motion.div
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.55 }}
-          className="flex gap-4 w-full justify-center"
-        >
-          <GooseButton variant="secondary" onClick={() => router.push("/form")}>
+        {/* Actions */}
+        <motion.div {...fadeUp(0.5)} className="flex gap-3 w-full justify-center flex-wrap">
+          <GooseButton variant="ghost" onClick={() => router.push("/form")}>
             ↩ Redo
           </GooseButton>
           <GooseButton onClick={() => router.push("/matches")}>
