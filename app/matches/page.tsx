@@ -112,11 +112,18 @@ export default function MatchesPage() {
     setResult(direction);
 
     const supabase = createClient();
-    await supabase.from("swipes").upsert({
-      swiper_id: myUserId,
-      swiped_id: current.user_id,
-      direction,
-    }, { onConflict: "swiper_id,swiped_id" });
+
+    if (direction === "like") {
+      await supabase.from("likes").upsert({
+        liker_id: myUserId,
+        liked_id: current.user_id,
+      }, { onConflict: "liker_id,liked_id" });
+
+      await supabase.rpc("append_match", {
+        p_user_id: myUserId,
+        p_match_id: current.user_id,
+      });
+    }
 
     if (direction === "like") {
       myLikesRef.current.add(current.user_id);
@@ -145,19 +152,20 @@ export default function MatchesPage() {
     setIndex((i) => i + 1);
   }
 
-  async function playHonk() {
+  async function toggleHonk() {
+    if (playing) { stopHonk(); return; }
     if (!current?.audio_url) return;
-    const prev = audioRef.current;
-    if (prev) { prev.src = ""; audioRef.current = null; }
     try {
       const blob = await fetch(current.audio_url).then((r) => r.blob());
-      const objectUrl = URL.createObjectURL(new Blob([blob], { type: "audio/webm" }));
+      const objectUrl = URL.createObjectURL(new Blob([blob], { type: "audio/wav" }));
       const audio = new Audio(objectUrl);
-      audio.onended = () => URL.revokeObjectURL(objectUrl);
+      audio.onended = () => { URL.revokeObjectURL(objectUrl); setPlaying(false); };
       audioRef.current = audio;
+      setPlaying(true);
       await audio.play();
     } catch (err) {
       console.error("Honk failed:", err);
+      setPlaying(false);
     }
   }
 
@@ -328,11 +336,11 @@ export default function MatchesPage() {
 
               {current.audio_url && (
                 <button
-                  onClick={(e) => { e.stopPropagation(); void playHonk(); }}
+                  onClick={(e) => { e.stopPropagation(); void toggleHonk(); }}
                   className="absolute bottom-4 right-4 w-14 h-14 rounded-full flex items-center justify-center text-2xl cursor-pointer"
-                  style={{ background: "#ff6b00", border: "3px solid #1a1a1a", boxShadow: "3px 3px 0 #1a1a1a" }}
+                  style={{ background: playing ? "#ff1f7d" : "#ff6b00", border: "3px solid #1a1a1a", boxShadow: "3px 3px 0 #1a1a1a" }}
                 >
-                  🔊
+                  {playing ? "⏹️" : "🔊"}
                 </button>
               )}
             </div>
