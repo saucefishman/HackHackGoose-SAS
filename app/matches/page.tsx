@@ -168,13 +168,13 @@ export default function MatchesPage() {
           >
             {/* Like / Pass overlays */}
             <motion.div
-              style={{ opacity: likeOpacity, background: "#8aff3c", border: "3px solid #1a1a1a", transform: "rotate(-12deg)", zIndex: 10 } as React.CSSProperties}
+              style={{ opacity: likeOpacity, background: "#8aff3c", border: "3px solid #1a1a1a", rotate: "-12deg", zIndex: 10 }}
               className="absolute top-6 left-6 px-4 py-2 rounded-xl font-bold text-2xl"
             >
               HONK 🪿
             </motion.div>
             <motion.div
-              style={{ opacity: passOpacity, background: "#ff1f7d", border: "3px solid #1a1a1a", color: "white", transform: "rotate(12deg)", zIndex: 10 } as React.CSSProperties}
+              style={{ opacity: passOpacity, background: "#ff1f7d", border: "3px solid #1a1a1a", color: "white", rotate: "12deg", zIndex: 10 }}
               className="absolute top-6 right-6 px-4 py-2 rounded-xl font-bold text-2xl"
             >
               HISS 🚫

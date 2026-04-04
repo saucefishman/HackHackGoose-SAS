@@ -5,7 +5,9 @@
       "Bash(timeout 30 npx next build)",
       "Bash(npx next:*)",
       "Bash(ls /Users/saucefishman/Projects/hackhackgoose-sas/.env*)",
-      "Bash(npm install:*)"
+      "Bash(npm install:*)",
+      "mcp__ide__getDiagnostics",
+      "Bash(npm run:*)"
     ]
   }
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useRef, useCallback, useEffect } from "react";
+import { useState, useRef, useCallback, useEffect, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import { Mic, MicOff, Camera, RotateCcw } from "lucide-react";
@@ -12,7 +12,7 @@ import { uploadPhoto, uploadPortrait, uploadAudio, upsertProfile } from "@/utils
 
 const MAX_RECORDING_SECONDS = 30;
 
-export default function FormPage() {
+function FormContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const userIdRef = useRef<string | null>(null);
@@ -123,11 +123,11 @@ export default function FormPage() {
         const userId = userIdRef.current;
         if (userId) {
           uploadPortrait(data.imageDataUrl, userId)
-            .then((url) => {
+            .then((url: string) => {
               console.log("Portrait uploaded to:", url);
               setGooseImgStorageUrl(url);
             })
-            .catch((err) => console.error("Portrait upload failed:", err));
+            .catch((err: unknown) => console.error("Portrait upload failed:", err));
         }
       }
     } catch (e) {
@@ -471,5 +471,13 @@ export default function FormPage() {
         </GooseButton>
       </motion.div>
     </main>
+  );
+}
+
+export default function FormPage() {
+  return (
+    <Suspense>
+      <FormContent />
+    </Suspense>
   );
 }
