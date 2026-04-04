@@ -1,6 +1,7 @@
 @import "tailwindcss";
 
 :root {
+  --navbar-h: 3.5rem;
   --bg: #fffbee;
   --dark: #1a1a1a;
   --pink: #ff1f7d;
@@ -45,6 +46,31 @@ body {
   font-family: var(--font-fredoka), "Arial Rounded MT Bold", Arial, sans-serif;
   -webkit-font-smoothing: antialiased;
 }
+
+.site-nav {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  background: transparent;
+  height: var(--navbar-h);
+}
+
+@media (max-width: 639px) {
+  :root {
+    --navbar-h: 4rem;
+  }
+
+  .site-nav {
+    background: var(--bg);
+    border-bottom: 3px solid #1a1a1a;
+  }
+
+  main {
+    padding-top: var(--navbar-h);
+  }
+}
+
 
 /* Dot pattern background */
 .dot-bg {

@@ -35,15 +35,8 @@ export default function NavBar() {
 
   return (
     <nav
-      className="w-full flex items-center justify-between px-5 py-3"
-      style={{
-        position: "fixed",
-        top: 0,
-        left: 0,
-        right: 0,
-        zIndex: 50,
-        background: "transparent",
-      }}
+      className="site-nav w-full flex items-center justify-between px-5"
+      style={{ zIndex: 50 }}
     >
       {/* Logo */}
       <Link
