@@ -98,7 +98,8 @@ body {
 
 /* Input */
 input[type="text"],
-input[type="password"] {
+input[type="password"],
+input[type="email"] {
   font-family: var(--font-fredoka), sans-serif;
   background: white;
   border: 3px solid var(--dark);
@@ -110,7 +111,8 @@ input[type="password"] {
 }
 
 input[type="text"]:focus,
-input[type="password"]:focus {
+input[type="password"]:focus,
+input[type="email"]:focus {
   outline: none;
   box-shadow: 4px 4px 0px var(--dark);
 }
