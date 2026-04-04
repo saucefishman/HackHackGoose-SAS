@@ -26,6 +26,7 @@ export default function FormPage() {
 
   // Portrait state (from main branch)
   const [goosePortraitUrl, setGoosePortraitUrl] = useState<string | null>(null);
+  const [portraitIssue, setPortraitIssue] = useState<"no_human" | null>(null);
   const [goosePortraitLoading, setGoosePortraitLoading] = useState(false);
   const [goosePortraitError, setGoosePortraitError] = useState<string | null>(null);
   const portraitAbortRef = useRef<AbortController | null>(null);
