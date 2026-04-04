@@ -35,7 +35,7 @@ export async function upsertProfile(
 ): Promise<void> {
   const supabase = createClient();
   const { error } = await supabase.from("profiles").upsert({
-    uid: userId,
+    user_id: userId,
     photo_url: photoUrl,
     audio_url: audioUrl,
     updated_at: new Date().toISOString(),
