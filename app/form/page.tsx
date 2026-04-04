@@ -249,8 +249,7 @@ export default function FormPage() {
               border: "4px solid #1a1a1a",
               boxShadow: "5px 5px 0 #1a1a1a",
             }}
-            disabled={processing}}
-        }
+            disabled={processing}
           >
             {recording ? <MicOff size={30} /> : <Mic size={30} />}
           </motion.button>
