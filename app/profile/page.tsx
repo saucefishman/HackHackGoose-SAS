@@ -235,7 +235,10 @@ export default function ProfilePage() {
             ↩ Redo
           </GooseButton>
           <GooseButton onClick={() => router.push("/matches")}>
-            Find My Flock →
+            Swipe 🪿
+          </GooseButton>
+          <GooseButton onClick={() => router.push("/flock")}>
+            My Flock 💚
           </GooseButton>
         </motion.div>
       </div>
