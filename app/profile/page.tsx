@@ -237,6 +237,11 @@ export default function ProfilePage() {
           <GooseButton onClick={() => router.push("/matches")}>
             Find My Flock →
           </GooseButton>
+          <GooseButton onClick={() => router.push("/simulation")}
+            style={{ background: "#c04bff", borderColor: "#1a1a1a", color: "white" } as React.CSSProperties}
+          >
+            Enter the Simulation 🪿
+          </GooseButton>
         </motion.div>
       </div>
     </main>
