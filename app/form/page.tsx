@@ -170,7 +170,8 @@ export default function FormPage() {
           initial={{ opacity: 0, x: -24, rotate: -2 }}
           animate={{ opacity: 1, x: 0, rotate: -1 }}
           transition={{ delay: 0.1, type: "spring", stiffness: 200 }}
-          className="flex-1 card-pink rounded-2xl p-6 flex flex-col items-center gap-4"
+          className="flex-1 rounded-2xl p-6 flex flex-col items-center gap-4"
+          style={{ background: "#ffd6ea", border: "3px solid #1a1a1a", boxShadow: "6px 6px 0px #1a1a1a" }}
         >
           <h2 className="text-2xl font-bold text-dark">📸 Your Goose Face</h2>
 
@@ -219,7 +220,8 @@ export default function FormPage() {
           initial={{ opacity: 0, x: 24, rotate: 2 }}
           animate={{ opacity: 1, x: 0, rotate: 1 }}
           transition={{ delay: 0.2, type: "spring", stiffness: 200 }}
-          className="flex-1 card-cyan rounded-2xl p-6 flex flex-col items-center gap-4"
+          className="flex-1 rounded-2xl p-6 flex flex-col items-center gap-4"
+          style={{ background: "#ccf5ff", border: "3px solid #1a1a1a", boxShadow: "6px 6px 0px #1a1a1a" }}
         >
           <h2 className="text-2xl font-bold text-dark">🎙️ Your Honk</h2>
 
@@ -266,7 +268,7 @@ export default function FormPage() {
                 <p className="font-bold text-sm" style={{ color: "#ff3838" }}>
                   🔴 Recording your honk...
                 </p>
-                <p className={`text-xs font-mono font-semibold ${secondsLeft <= 5 ? "text-red-500" : "text-goose-dark/60"}`}>
+                <p className={`text-xs font-mono font-semibold ${secondsLeft <= 5 ? "text-red-500" : "text-dark/60"}`}>
                   {secondsLeft}s remaining
                 </p>
               </motion.div>
@@ -278,7 +280,8 @@ export default function FormPage() {
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
-                className="text-goose-orange font-bold text-sm"
+                className="font-bold text-sm"
+                style={{ color: "#ff6b00" }}
               >
                 🪿 Goosifying your voice...
               </motion.p>
@@ -295,7 +298,7 @@ export default function FormPage() {
           </AnimatePresence>
 
           {!audioUrl && !recording && !processing && (
-            <p className="text-xs text-goose-dark/50 text-center">
+            <p className="text-xs text-dark/50 text-center">
               Press the mic — up to 30 seconds of pure honk
             </p>
           )}
