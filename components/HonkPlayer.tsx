@@ -13,9 +13,18 @@ export default function HonkPlayer({ audioUrl, label = "Play My Honk" }: HonkPla
   const audioRef = useRef<HTMLAudioElement | null>(null);
 
   useEffect(() => {
+    const prev = audioRef.current;
+    if (prev) {
+      prev.pause();
+      prev.onended = null;
+    }
+    setPlaying(false);
     if (audioUrl) {
-      audioRef.current = new Audio(audioUrl);
-      audioRef.current.onended = () => setPlaying(false);
+      const audio = new Audio(audioUrl);
+      audio.onended = () => setPlaying(false);
+      audioRef.current = audio;
+    } else {
+      audioRef.current = null;
     }
   }, [audioUrl]);
 
@@ -26,8 +35,9 @@ export default function HonkPlayer({ audioUrl, label = "Play My Honk" }: HonkPla
       audioRef.current.currentTime = 0;
       setPlaying(false);
     } else {
-      audioRef.current.play();
-      setPlaying(true);
+      audioRef.current.play().then(() => setPlaying(true)).catch((err) => {
+        console.error("Audio playback failed:", err);
+      });
     }
   };
 

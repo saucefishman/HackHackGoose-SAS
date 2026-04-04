@@ -17,34 +17,50 @@ export default function ProfilePage() {
   const [audioUrl, setAudioUrl] = useState<string | null>(null);
   const [personality, setPersonality] = useState<GoosePersonality | null>(null);
   const [loading, setLoading] = useState(true);
+  const [name, setName] = useState("");
+  const [editingName, setEditingName] = useState(false);
+  const [nameSaving, setNameSaving] = useState(false);
+  const [userId, setUserId] = useState<string | null>(null);
 
   useEffect(() => {
-    if (typeof window !== "undefined") {
-      setGoosePortraitUrl(sessionStorage.getItem("goose_portrait") || null);
-      setAudioUrl(sessionStorage.getItem("goose_audio") || null);
-    }
-
     async function fetchProfile() {
       const supabase = createClient();
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) { setLoading(false); return; }
 
+      setUserId(user.id);
+
       const { data, error } = await supabase
         .from("profiles")
-        .select("personality")
+        .select("personality, goose_img, audio_url, name")
         .eq("user_id", user.id)
         .single();
 
       if (error) {
         console.error("Failed to fetch profile:", error.message);
-      } else if (data?.personality) {
-        setPersonality(data.personality as GoosePersonality);
+      } else if (data) {
+        if (data.personality) setPersonality(data.personality as GoosePersonality);
+        if (data.goose_img) setGoosePortraitUrl(data.goose_img);
+        if (data.audio_url) setAudioUrl(data.audio_url);
+        if (data.name) setName(data.name);
+        else setEditingName(true);
       }
       setLoading(false);
     }
 
     fetchProfile();
   }, []);
+
+  const saveName = async (value: string) => {
+    const trimmed = value.trim();
+    if (!trimmed || !userId) return;
+    setNameSaving(true);
+    const supabase = createClient();
+    await supabase.from("profiles").update({ name: trimmed }).eq("user_id", userId);
+    setName(trimmed);
+    setEditingName(false);
+    setNameSaving(false);
+  };
 
   return (
     <main className="min-h-screen flex flex-col dot-bg" style={{ background: "#fffbee" }}>
@@ -99,15 +115,49 @@ export default function ProfilePage() {
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.15 }}
-          className="text-center"
+          className="text-center w-full"
         >
-          <h2
-            className="text-5xl"
-            style={{ fontFamily: "var(--font-lilita), Impact, sans-serif", color: "#c04bff", WebkitTextStroke: "1.5px #1a1a1a" }}
-          >
-            Gerald McHonk
-          </h2>
-          <p className="text-dark/60 font-semibold mt-1">Certified Silly Goose · Level 47 🌟</p>
+          {editingName ? (
+            <form
+              onSubmit={(e) => { e.preventDefault(); saveName(name); }}
+              className="flex flex-col items-center gap-3"
+            >
+              <input
+                type="text"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder="What's your goose name?"
+                autoFocus
+                maxLength={40}
+                className="text-center text-2xl w-full max-w-xs"
+                style={{ fontFamily: "var(--font-lilita), Impact, sans-serif", color: "#c04bff" }}
+              />
+              <button
+                type="submit"
+                disabled={nameSaving || !name.trim()}
+                className="text-sm font-bold px-5 py-2 rounded-xl cursor-pointer"
+                style={{ background: "#c04bff", border: "2.5px solid #1a1a1a", boxShadow: "3px 3px 0 #1a1a1a", color: "white", opacity: nameSaving || !name.trim() ? 0.5 : 1 }}
+              >
+                {nameSaving ? "Saving..." : "Set My Goose Name 🪿"}
+              </button>
+            </form>
+          ) : (
+            <div className="flex items-center justify-center gap-2">
+              <h2
+                className="text-5xl"
+                style={{ fontFamily: "var(--font-lilita), Impact, sans-serif", color: "#c04bff", WebkitTextStroke: "1.5px #1a1a1a" }}
+              >
+                {name}
+              </h2>
+              <button
+                onClick={() => setEditingName(true)}
+                className="text-lg cursor-pointer opacity-50 hover:opacity-100 transition-opacity"
+                title="Edit name"
+              >
+                ✏️
+              </button>
+            </div>
+          )}
         </motion.div>
 
         {/* Personality card */}
@@ -187,7 +237,7 @@ export default function ProfilePage() {
           transition={{ delay: 0.55 }}
           className="flex gap-4 w-full justify-center flex-wrap"
         >
-          <GooseButton variant="secondary" onClick={() => router.push("/form")}>
+          <GooseButton variant="secondary" onClick={() => router.push("/form?redo=true")}>
             ↩ Redo
           </GooseButton>
           <GooseButton onClick={() => router.push("/matches")}>
