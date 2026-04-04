@@ -250,6 +250,9 @@ export default function ProfilePage() {
           <GooseButton onClick={() => router.push("/messages")} className="w-full justify-center">
             Messages 💬
           </GooseButton>
+          <GooseButton onClick={() => router.push("/simulation")} className="w-full justify-center">
+            Simulate the Flock👾
+          </GooseButton>
           <div className="flex-1" />
           <GooseButton variant="secondary" onClick={() => router.push("/form?redo=true")} className="w-full justify-center">
             ↩ Redo My Goose
