@@ -631,13 +631,15 @@ export default function SimulationPage() {
       {phase === "running" && (
         <div className="flex-1 flex flex-col lg:flex-row overflow-hidden min-h-0">
           {/* Room */}
-          <div className="flex-1 flex items-center justify-center p-4 overflow-hidden">
+          <div className="shrink-0 lg:flex-1 flex items-center justify-center p-3 lg:p-4 overflow-hidden" style={{ minHeight: 0 }}>
             <div
               className="relative overflow-hidden shrink-0"
               style={{
                 width: ROOM_W,
                 height: ROOM_H,
                 maxWidth: "100%",
+                maxHeight: "45vh",
+                aspectRatio: `${ROOM_W} / ${ROOM_H}`,
                 background: "#fff8b0",
                 border: "4px solid #1a1a1a",
                 boxShadow: "8px 8px 0 #1a1a1a",
@@ -768,7 +770,7 @@ export default function SimulationPage() {
 
           {/* Interaction Log */}
           <div
-            className="w-full lg:w-80 flex flex-col shrink-0 overflow-hidden"
+            className="flex-1 lg:flex-none lg:w-80 flex flex-col min-h-0 overflow-hidden"
             style={{ borderTop: "4px solid #1a1a1a" }}
           >
             <div
