@@ -31,13 +31,15 @@ export async function uploadAudio(blob: Blob, userId: string): Promise<string> {
 export async function upsertProfile(
   userId: string,
   photoUrl: string | null,
-  audioUrl: string | null
+  audioUrl: string | null,
+  gooseImgUrl?: string | null,
 ): Promise<void> {
   const supabase = createClient();
   const { error } = await supabase.from("profiles").upsert({
     user_id: userId,
     photo_url: photoUrl,
     audio_url: audioUrl,
+    goose_img: gooseImgUrl ?? null,
     updated_at: new Date().toISOString(),
   }, { onConflict: "user_id" });
   if (error) throw error;

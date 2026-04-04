@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useRef, useCallback, useEffect } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import { Mic, MicOff, Camera, RotateCcw } from "lucide-react";
 import GooseButton from "@/components/GooseButton";
@@ -14,6 +14,7 @@ const MAX_RECORDING_SECONDS = 30;
 
 export default function FormPage() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const userIdRef = useRef<string | null>(null);
 
   // Photo state
@@ -46,10 +47,21 @@ export default function FormPage() {
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
-    createClient().auth.getUser().then(({ data }) => {
-      userIdRef.current = data.user?.id ?? null;
+    const supabase = createClient();
+    supabase.auth.getUser().then(async ({ data }) => {
+      const userId = data.user?.id ?? null;
+      userIdRef.current = userId;
+      if (!userId) return;
+      const { data: profile } = await supabase
+        .from("profiles")
+        .select("personality")
+        .eq("user_id", userId)
+        .single();
+      if (profile?.personality && searchParams.get("redo") !== "true") {
+        router.replace("/profile");
+      }
     });
-  }, []);
+  }, [router]);
 
   useEffect(() => {
     if (recording && secondsLeft <= 0) {
@@ -242,7 +254,7 @@ export default function FormPage() {
 
     const userId = userIdRef.current;
     if (userId) {
-      await upsertProfile(userId, photoStorageUrl ?? null, audioStorageUrl ?? null);
+      await upsertProfile(userId, photoStorageUrl ?? null, audioStorageUrl ?? null, goosePortraitUrl ?? null);
     }
 
     sessionStorage.setItem("goose_photo", photoDataUrl ?? "");
