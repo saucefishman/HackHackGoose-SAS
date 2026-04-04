@@ -6,6 +6,7 @@ import { motion } from "framer-motion";
 import GooseSVG from "@/components/GooseSVG";
 import GooseButton from "@/components/GooseButton";
 import HonkPlayer from "@/components/HonkPlayer";
+import SurvivalMeter from "@/components/SurvivalMeter";
 import { createClient } from "@/lib/supabase/client";
 import type { GoosePersonality } from "@/app/api/analyze-audio/route";
 
@@ -218,6 +219,9 @@ export default function ProfilePage() {
             )}
           </div>
         </motion.div>
+
+        {/* Survival meter */}
+        {personality && <SurvivalMeter personality={personality} />}
 
         {/* Honk player */}
         <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.45 }}>
