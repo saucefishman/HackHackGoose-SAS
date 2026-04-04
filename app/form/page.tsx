@@ -211,11 +211,6 @@ export default function FormPage() {
     }
   };
 
-  const handleSubmit = () => {
-    if (typeof window !== "undefined") {
-      sessionStorage.setItem("goose_photo", photoDataUrl ?? "");
-      // Prefer V2 (real goose), fall back to V1
-      sessionStorage.setItem("goose_audio", audioUrl ?? "");
   const uploadsInProgress = photoUploading || audioUploading;
   const portraitGateActive = Boolean(photoDataUrl);
   const portraitReady = Boolean(goosePortraitUrl);
