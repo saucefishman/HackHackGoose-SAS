@@ -181,7 +181,7 @@ export default function MatchesPage() {
       if (!user) { router.push("/login"); return; }
       setMyUserId(user.id);
 
-      const [{ data: profileData }, { data: myLikes }] = await Promise.all([
+      const [{ data: profileData }, { data: mySwipes }] = await Promise.all([
         supabase
           .from("profiles")
           .select("user_id, name, goose_img, audio_url")
@@ -189,14 +189,18 @@ export default function MatchesPage() {
           .not("goose_img", "is", null),
         supabase
           .from("swipes")
-          .select("swiped_id")
-          .eq("swiper_id", user.id)
-          .eq("direction", "like"),
+          .select("swiped_id, direction")
+          .eq("swiper_id", user.id),
       ]);
 
       if (cleanedUp) return;
-      myLikesRef.current = new Set((myLikes ?? []).map((r) => r.swiped_id as string));
-      setProfiles(profileData ?? []);
+      const rows = mySwipes ?? [];
+      const swipedIds = new Set(rows.map((r) => r.swiped_id as string));
+      myLikesRef.current = new Set(
+        rows.filter((r) => r.direction === "like").map((r) => r.swiped_id as string)
+      );
+      const filtered = (profileData ?? []).filter((p) => !swipedIds.has(p.user_id));
+      setProfiles(filtered);
       setLoading(false);
 
       // Realtime: someone liked me → check if it's mutual → notify
@@ -409,6 +413,23 @@ export default function MatchesPage() {
           }
         } catch (err) {
           console.error("persist like:", err);
+        }
+      })();
+    } else {
+      void (async () => {
+        const supabase = createClient();
+        try {
+          const { error: passErr } = await supabase.from("swipes").upsert(
+            {
+              swiper_id: swiperId,
+              swiped_id: likedProfile.user_id,
+              direction: "pass",
+            },
+            { onConflict: "swiper_id,swiped_id" }
+          );
+          if (passErr) console.error("swipes pass upsert:", passErr);
+        } catch (err) {
+          console.error("persist pass:", err);
         }
       })();
     }
