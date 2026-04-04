@@ -105,6 +105,14 @@ export default function FlockPage() {
     setRemoving(matchId);
     const supabase = createClient();
     await supabase.rpc("remove_match", { p_user_id: myUserId, p_match_id: matchId });
+
+    const [outgoing, incoming] = await Promise.all([
+      supabase.from("swipes").delete().eq("swiper_id", myUserId).eq("swiped_id", matchId),
+      supabase.from("swipes").delete().eq("swiper_id", matchId).eq("swiped_id", myUserId),
+    ]);
+    if (outgoing.error) console.error("swipes delete (you → them):", outgoing.error);
+    if (incoming.error) console.error("swipes delete (them → you):", incoming.error);
+
     setMatches((prev) => prev.filter((m) => m.user_id !== matchId));
     if (selected?.user_id === matchId) setSelected(null);
     setRemoving(null);
