@@ -23,6 +23,7 @@ export default function LoginPage() {
       return;
     }
     setError("");
+    sessionStorage.setItem("goose_username", username.trim());
     router.push("/form");
   };
 
