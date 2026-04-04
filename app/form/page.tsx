@@ -27,7 +27,7 @@ export default function FormPage() {
 
   // Portrait state (from main branch)
   const [goosePortraitUrl, setGoosePortraitUrl] = useState<string | null>(null);
-  const [portraitIssue, setPortraitIssue] = useState<"no_human" | null>(null);
+  const [portraitIssue, setPortraitIssue] = useState<"no_human" | "generic" | null>(null);
   const [goosePortraitLoading, setGoosePortraitLoading] = useState(false);
   const [goosePortraitError, setGoosePortraitError] = useState<string | null>(null);
   const portraitAbortRef = useRef<AbortController | null>(null);
@@ -146,8 +146,7 @@ export default function FormPage() {
 
   const startCamera = async () => {
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ video: true });
-      streamRef.current = stream;
+      streamRef.current = await navigator.mediaDevices.getUserMedia({ video: true });
       setCameraActive(true);
     } catch {
       alert("Couldn't access camera. The geese are watching though.");
@@ -263,7 +262,7 @@ export default function FormPage() {
     router.push("/hatching");
   };
 
-  const hasDone = !!audioUrl;
+
 
   return (
     <main className="min-h-screen flex flex-col items-center px-5 py-10 gap-8 dot-bg" style={{ background: "#fffbee" }}>
