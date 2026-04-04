@@ -35,7 +35,8 @@ export default function HatchingPage() {
 
     async function analyzeAndNavigate() {
       try {
-        const audioUrl = sessionStorage.getItem("goose_audio");
+        // Use raw (pre-goosification) audio so Gemini can understand the words
+        const audioUrl = sessionStorage.getItem("goose_audio_raw") || sessionStorage.getItem("goose_audio");
         const photoDataUrl = sessionStorage.getItem("goose_photo") ?? "";
 
         // Get the auth session so the route can write as this user

@@ -170,6 +170,9 @@ export default function FormPage() {
         if (timerRef.current) { clearInterval(timerRef.current); timerRef.current = null; }
 
         const rawBlob = new Blob(chunksRef.current, { type: "audio/webm" });
+        // Store raw audio for Gemini analysis before goosification distorts it
+        sessionStorage.setItem("goose_audio_raw", URL.createObjectURL(rawBlob));
+
         setProcessing(true);
         let finalBlob = rawBlob;
         try {
