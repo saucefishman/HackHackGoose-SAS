@@ -2,16 +2,19 @@
 
 import { useEffect, useState, useRef } from "react";
 import { useRouter } from "next/navigation";
-import { motion, useMotionValue, useTransform, animate } from "framer-motion";
+import { motion, AnimatePresence, useMotionValue, useTransform, animate } from "framer-motion";
 import GooseSVG from "@/components/GooseSVG";
 import GooseButton from "@/components/GooseButton";
 import { createClient } from "@/lib/supabase/client";
+import { SOUNDS } from "@/lib/sounds";
 
 interface GooseProfile {
   user_id: string;
   goose_img: string | null;
   audio_url: string | null;
 }
+
+const HIDE_SWIPE_LEFT_VIDEO_KEY = "goose_hide_swipe_left_video";
 
 export default function MatchesPage() {
   const router = useRouter();
@@ -22,11 +25,23 @@ export default function MatchesPage() {
   const [result, setResult] = useState<"like" | "pass" | null>(null);
   const [playing, setPlaying] = useState(false);
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const swipeLeftVideoRef = useRef<HTMLVideoElement | null>(null);
+  const fahhhPassAudioRef = useRef<HTMLAudioElement | null>(null);
+  const [showPassVideo, setShowPassVideo] = useState(false);
+  const [hidePassVideoForever, setHidePassVideoForever] = useState(false);
 
   const x = useMotionValue(0);
   const rotate = useTransform(x, [-200, 200], [-18, 18]);
   const likeOpacity = useTransform(x, [20, 100], [0, 1]);
   const passOpacity = useTransform(x, [-100, -20], [1, 0]);
+
+  useEffect(() => {
+    try {
+      setHidePassVideoForever(localStorage.getItem(HIDE_SWIPE_LEFT_VIDEO_KEY) === "1");
+    } catch {
+      /* private mode / SSR */
+    }
+  }, []);
 
   useEffect(() => {
     async function load() {
@@ -58,9 +73,62 @@ export default function MatchesPage() {
     setPlaying(false);
   }
 
+  useEffect(() => {
+    if (!showPassVideo) return;
+    const v = swipeLeftVideoRef.current;
+    if (!v) return;
+    v.currentTime = 0;
+    void v.play().catch((err) => {
+      console.warn("swipe_left.mp4:", err);
+      setShowPassVideo(false);
+    });
+  }, [showPassVideo]);
+
+  function closePassVideoOverlay() {
+    swipeLeftVideoRef.current?.pause();
+    setShowPassVideo(false);
+  }
+
+  function skipPassVideoThisTime() {
+    closePassVideoOverlay();
+  }
+
+  function neverShowPassVideoAgain() {
+    try {
+      localStorage.setItem(HIDE_SWIPE_LEFT_VIDEO_KEY, "1");
+    } catch {
+      /* ignore */
+    }
+    setHidePassVideoForever(true);
+    closePassVideoOverlay();
+  }
+
+  function playFahhhPassSound() {
+    try {
+      if (!fahhhPassAudioRef.current) {
+        fahhhPassAudioRef.current = new Audio();
+      }
+      const a = fahhhPassAudioRef.current;
+      // Always set src so it stays correct after moving files or changing `lib/sounds.ts`
+      // (a cached `Audio` from an old URL would otherwise keep 404ing).
+      a.src = SOUNDS.fahhhSkip;
+      a.currentTime = 0;
+      void a.play().catch((err) => console.warn("FAHHH skip sound:", err));
+    } catch (err) {
+      console.warn("FAHHH skip sound:", err);
+    }
+  }
+
   async function swipe(direction: "like" | "pass") {
     if (!current || !myUserId) return;
     stopHonk();
+    if (direction === "pass") {
+      if (hidePassVideoForever) {
+        playFahhhPassSound();
+      } else {
+        setShowPassVideo(true);
+      }
+    }
     setResult(direction);
 
     const supabase = createClient();
@@ -134,6 +202,67 @@ export default function MatchesPage() {
 
   return (
     <main className="min-h-screen flex flex-col dot-bg" style={{ background: "#fffbee" }}>
+      <AnimatePresence>
+        {showPassVideo ? (
+          <motion.div
+            key="pass-clip"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Swipe left clip"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.15 }}
+            className="fixed inset-0 z-[100] flex items-center justify-center bg-black/45 px-4 py-6"
+            onClick={skipPassVideoThisTime}
+          >
+            <div
+              className="flex w-full max-w-md flex-col items-center gap-4"
+              onClick={(e) => e.stopPropagation()}
+            >
+              {/* eslint-disable-next-line jsx-a11y/media-has-caption */}
+              <video
+                ref={swipeLeftVideoRef}
+                src={SOUNDS.swipeLeft}
+                preload="auto"
+                playsInline
+                className="max-h-[min(42vh,320px)] w-full rounded-2xl border-[3px] border-[#1a1a1a] shadow-[8px_8px_0_#1a1a1a]"
+                onEnded={closePassVideoOverlay}
+              />
+              <p className="text-center text-sm font-semibold text-white/90">
+                Tap outside to skip · or use the buttons below
+              </p>
+              <div className="flex w-full flex-col gap-2 sm:flex-row sm:justify-center">
+                <button
+                  type="button"
+                  onClick={skipPassVideoThisTime}
+                  className="rounded-xl px-5 py-3 text-sm font-bold text-dark"
+                  style={{
+                    background: "#ffe600",
+                    border: "3px solid #1a1a1a",
+                    boxShadow: "4px 4px 0 #1a1a1a",
+                  }}
+                >
+                  Skip (this time only)
+                </button>
+                <button
+                  type="button"
+                  onClick={neverShowPassVideoAgain}
+                  className="rounded-xl px-5 py-3 text-sm font-bold"
+                  style={{
+                    background: "rgba(255,255,255,0.92)",
+                    border: "3px solid #1a1a1a",
+                    boxShadow: "4px 4px 0 #1a1a1a",
+                    color: "#1a1a1a",
+                  }}
+                >
+                  Don&apos;t show this video again
+                </button>
+              </div>
+            </div>
+          </motion.div>
+        ) : null}
+      </AnimatePresence>
 
       {/* Header */}
       <div
