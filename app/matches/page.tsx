@@ -1,133 +1,239 @@
 "use client";
 
-import { motion } from "framer-motion";
+import { useEffect, useState, useRef } from "react";
 import { useRouter } from "next/navigation";
-import ProfileCard from "@/components/ProfileCard";
+import { motion, useMotionValue, useTransform, animate } from "framer-motion";
+import GooseSVG from "@/components/GooseSVG";
 import GooseButton from "@/components/GooseButton";
+import { createClient } from "@/lib/supabase/client";
 
-const mockMatches = [
-  {
-    name: "Honkzilla McFlap",
-    bio: "Enjoys long walks by the pond and startling cyclists",
-    compatibility: 97,
-    bodyColor: "#ffe066",
-    beakColor: "#ff6b00",
-    cardColor: "#fff8b0",
-  },
-  {
-    name: "Gertrude Waddles",
-    bio: "Professional bread-stealer, amateur philosopher",
-    compatibility: 91,
-    bodyColor: "#fffde0",
-    beakColor: "#ff6b00",
-    cardColor: "#ffd6ea",
-  },
-  {
-    name: "Sir Hissington III",
-    bio: "Old money. Old pond. Enormous honk.",
-    compatibility: 85,
-    bodyColor: "#cceeff",
-    beakColor: "#00c8ff",
-    cardColor: "#ccf5ff",
-  },
-  {
-    name: "Goosebump McGee",
-    bio: "Loves honking at nothing in particular, just vibes",
-    compatibility: 79,
-    bodyColor: "#e8d0ff",
-    beakColor: "#c04bff",
-    cardColor: "#edd6ff",
-  },
-  {
-    name: "Featherina Von Quack",
-    bio: "Influencer. 4.2M feather-followers. Very suspicious of ducks.",
-    compatibility: 74,
-    bodyColor: "#d0ffcc",
-    beakColor: "#5caa3c",
-    cardColor: "#e8ff9e",
-  },
-];
+interface GooseProfile {
+  user_id: string;
+  goose_img: string | null;
+  audio_url: string | null;
+}
 
 export default function MatchesPage() {
   const router = useRouter();
+  const [profiles, setProfiles] = useState<GooseProfile[]>([]);
+  const [index, setIndex] = useState(0);
+  const [loading, setLoading] = useState(true);
+  const [myUserId, setMyUserId] = useState<string | null>(null);
+  const [result, setResult] = useState<"like" | "pass" | null>(null);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+
+  const x = useMotionValue(0);
+  const rotate = useTransform(x, [-200, 200], [-18, 18]);
+  const likeOpacity = useTransform(x, [20, 100], [0, 1]);
+  const passOpacity = useTransform(x, [-100, -20], [1, 0]);
+
+  useEffect(() => {
+    async function load() {
+      const supabase = createClient();
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) { router.push("/login"); return; }
+      setMyUserId(user.id);
+
+      // Get profiles of other users excluding self
+      const { data, error } = await supabase
+        .from("profiles")
+        .select("user_id, goose_img, audio_url")
+        .neq("user_id", user.id)
+        .not("goose_img", "is", null);
+
+      if (error) console.error("Failed to load profiles:", error.message);
+      console.log("Loaded profiles:", data);
+      setProfiles(data ?? []);
+      setLoading(false);
+    }
+    load();
+  }, [router]);
+
+  const current = profiles[index] ?? null;
+
+  async function swipe(direction: "like" | "pass") {
+    if (!current || !myUserId) return;
+    setResult(direction);
+
+    const supabase = createClient();
+    await supabase.from("swipes").upsert({
+      swiper_id: myUserId,
+      swiped_id: current.user_id,
+      direction,
+    }, { onConflict: "swiper_id,swiped_id" });
+
+    await animate(x, direction === "like" ? 500 : -500, { duration: 0.3 });
+    x.set(0);
+    setResult(null);
+    setIndex((i) => i + 1);
+  }
+
+  async function playHonk() {
+    if (!current?.audio_url) return;
+    const prev = audioRef.current;
+    if (prev) { prev.src = ""; audioRef.current = null; }
+    try {
+      const blob = await fetch(current.audio_url).then((r) => r.blob());
+      const objectUrl = URL.createObjectURL(new Blob([blob], { type: "audio/webm" }));
+      const audio = new Audio(objectUrl);
+      audio.onended = () => URL.revokeObjectURL(objectUrl);
+      audioRef.current = audio;
+      await audio.play();
+    } catch (err) {
+      console.error("Honk failed:", err);
+    }
+  }
+
+  if (loading) {
+    return (
+      <main className="min-h-screen flex items-center justify-center" style={{ background: "#fffbee" }}>
+        <motion.p
+          animate={{ opacity: [0.4, 1, 0.4] }}
+          transition={{ duration: 1.4, repeat: Infinity }}
+          className="font-bold text-xl"
+          style={{ color: "#c04bff" }}
+        >
+          Gathering the flock...
+        </motion.p>
+      </main>
+    );
+  }
+
+  if (!current) {
+    return (
+      <main className="min-h-screen flex flex-col items-center justify-center gap-6 px-6" style={{ background: "#fffbee" }}>
+        <motion.span
+          className="text-7xl"
+          animate={{ rotate: [0, -10, 10, 0] }}
+          transition={{ duration: 2, repeat: Infinity }}
+        >🪿</motion.span>
+        <p className="font-bold text-2xl text-center" style={{ fontFamily: "var(--font-lilita)", color: "#ff1f7d" }}>
+          The pond is empty.
+        </p>
+        <p className="text-dark/60 font-semibold">You&apos;ve seen every goose.</p>
+        <GooseButton onClick={() => router.push("/profile")}>← Back to Profile</GooseButton>
+      </main>
+    );
+  }
 
   return (
     <main className="min-h-screen flex flex-col dot-bg" style={{ background: "#fffbee" }}>
 
       {/* Header */}
       <div
-        className="px-6 py-5 text-center sticky top-0 z-10"
+        className="px-6 py-5 text-center"
         style={{ background: "#c04bff", borderBottom: "4px solid #1a1a1a" }}
       >
         <h1
           className="text-4xl text-white"
           style={{ fontFamily: "var(--font-lilita), Impact, sans-serif", WebkitTextStroke: "1px #1a1a1a" }}
         >
-          Your Flock 🪿
+          Find Your Flock 🪿
         </h1>
-        <p className="text-white/80 font-semibold text-sm mt-0.5">These geese honk your frequency</p>
+        <p className="text-white/80 font-semibold text-sm mt-0.5">
+          {profiles.length - index} goose{profiles.length - index !== 1 ? "es" : ""} left in the pond
+        </p>
       </div>
 
-      {/* Match list */}
-      <div className="flex-1 flex flex-col items-center px-4 py-6 gap-4 max-w-lg mx-auto w-full">
-        {mockMatches.length > 0 ? (
-          <>
-            {mockMatches.map((match, i) => (
-              <motion.div
-                key={match.name}
-                initial={{ opacity: 0, x: -24 }}
-                animate={{ opacity: 1, x: 0 }}
-                transition={{ delay: i * 0.1, type: "spring", stiffness: 240, damping: 20 }}
-                className="w-full"
-              >
-                <ProfileCard
-                  name={match.name}
-                  bio={match.bio}
-                  compatibility={match.compatibility}
-                  bodyColor={match.bodyColor}
-                  beakColor={match.beakColor}
-                  cardColor={match.cardColor}
-                />
-              </motion.div>
-            ))}
+      <div className="flex-1 flex flex-col items-center justify-center px-4 gap-6">
 
-            <motion.p
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={{ delay: 0.65 }}
-              className="text-sm text-dark/40 text-center mt-2 font-semibold"
-            >
-              🪿 You&apos;ve reached the end of the pond
-            </motion.p>
-          </>
-        ) : (
+        {/* Swipe card */}
+        <div className="relative w-full max-w-sm h-[480px] flex items-center justify-center">
+
+          {/* Next card peeking behind */}
+          {profiles[index + 1] && (
+            <div
+              className="absolute inset-0 rounded-3xl"
+              style={{
+                background: "#fff8b0",
+                border: "3px solid #1a1a1a",
+                transform: "scale(0.95) translateY(12px)",
+                zIndex: 0,
+              }}
+            />
+          )}
+
+          {/* Current card */}
           <motion.div
-            initial={{ opacity: 0, scale: 0.9 }}
-            animate={{ opacity: 1, scale: 1 }}
-            className="flex-1 flex flex-col items-center justify-center gap-4 text-center py-20"
+            style={{ x, rotate, background: "white", border: "3px solid #1a1a1a", boxShadow: "6px 6px 0 #1a1a1a", zIndex: 1 }}
+            drag="x"
+            dragConstraints={{ left: 0, right: 0 }}
+            dragElastic={0.9}
+            onDragEnd={(_, info) => {
+              if (info.offset.x > 100) swipe("like");
+              else if (info.offset.x < -100) swipe("pass");
+              else animate(x, 0, { type: "spring", stiffness: 300, damping: 25 });
+            }}
+            className="absolute inset-0 rounded-3xl flex flex-col overflow-hidden cursor-grab active:cursor-grabbing"
           >
-            <motion.span
-              className="text-7xl"
-              animate={{ rotate: [0, -10, 10, 0] }}
-              transition={{ duration: 2, repeat: Infinity }}
-            >🪿</motion.span>
-            <p className="font-bold text-2xl" style={{ fontFamily: "var(--font-lilita)", color: "#ff1f7d" }}>
-              The pond is empty.
-            </p>
-            <p className="text-dark/60 font-semibold">Honk louder.</p>
-          </motion.div>
-        )}
+            {/* Like / Pass overlays */}
+            <motion.div
+              style={{ opacity: likeOpacity, background: "#8aff3c", border: "3px solid #1a1a1a", transform: "rotate(-12deg)", zIndex: 10 } as React.CSSProperties}
+              className="absolute top-6 left-6 px-4 py-2 rounded-xl font-bold text-2xl"
+            >
+              HONK 🪿
+            </motion.div>
+            <motion.div
+              style={{ opacity: passOpacity, background: "#ff1f7d", border: "3px solid #1a1a1a", color: "white", transform: "rotate(12deg)", zIndex: 10 } as React.CSSProperties}
+              className="absolute top-6 right-6 px-4 py-2 rounded-xl font-bold text-2xl"
+            >
+              HISS 🚫
+            </motion.div>
 
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ delay: 0.75 }}
-          className="mt-2"
-        >
-          <GooseButton variant="secondary" onClick={() => router.push("/profile")}>
-            ← Back to Profile
-          </GooseButton>
-        </motion.div>
+            {/* Goose image — full card */}
+            <div className="flex-1 relative flex items-center justify-center overflow-hidden" style={{ background: "#ccf5ff" }}>
+              {current.goose_img ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={current.goose_img}
+                  alt="Goose portrait"
+                  className="w-full h-full object-cover"
+                  draggable={false}
+                />
+              ) : (
+                <GooseSVG size={160} />
+              )}
+
+              {/* Floating honk button */}
+              {current.audio_url && (
+                <button
+                  onClick={(e) => { e.stopPropagation(); void playHonk(); }}
+                  className="absolute bottom-4 right-4 w-14 h-14 rounded-full flex items-center justify-center text-2xl cursor-pointer"
+                  style={{ background: "#ff6b00", border: "3px solid #1a1a1a", boxShadow: "3px 3px 0 #1a1a1a" }}
+                >
+                  🔊
+                </button>
+              )}
+            </div>
+          </motion.div>
+        </div>
+
+        {/* Buttons */}
+        <div className="flex gap-6 items-center">
+          <motion.button
+            whileTap={{ scale: 0.88 }}
+            onClick={() => swipe("pass")}
+            className="w-16 h-16 rounded-full flex items-center justify-center text-2xl font-bold cursor-pointer"
+            style={{ background: "#ff1f7d", border: "3px solid #1a1a1a", boxShadow: "4px 4px 0 #1a1a1a", color: "white" }}
+          >
+            🚫
+          </motion.button>
+
+          <motion.button
+            whileTap={{ scale: 0.88 }}
+            onClick={() => swipe("like")}
+            className="w-16 h-16 rounded-full flex items-center justify-center text-2xl font-bold cursor-pointer"
+            style={{ background: "#8aff3c", border: "3px solid #1a1a1a", boxShadow: "4px 4px 0 #1a1a1a" }}
+          >
+            🪿
+          </motion.button>
+        </div>
+
+        <p className="text-xs text-dark/40 font-semibold">← hiss · honk →</p>
+
+        <GooseButton variant="secondary" size="sm" onClick={() => router.push("/profile")}>
+          ← Back to Profile
+        </GooseButton>
       </div>
     </main>
   );

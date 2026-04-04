@@ -8,7 +8,7 @@ import GooseButton from "@/components/GooseButton";
 import GooseSVG from "@/components/GooseSVG";
 import { goosifyAudio } from "@/lib/gooseAudio";
 import { createClient } from "@/lib/supabase/client";
-import { uploadPhoto, uploadAudio, upsertProfile } from "@/utils/supabase";
+import { uploadPhoto, uploadPortrait, uploadAudio, upsertProfile } from "@/utils/supabase";
 
 const MAX_RECORDING_SECONDS = 30;
 
@@ -30,6 +30,7 @@ export default function FormPage() {
   const [portraitIssue, setPortraitIssue] = useState<"no_human" | null>(null);
   const [goosePortraitLoading, setGoosePortraitLoading] = useState(false);
   const [goosePortraitError, setGoosePortraitError] = useState<string | null>(null);
+  const [gooseImgStorageUrl, setGooseImgStorageUrl] = useState<string | null>(null);
   const portraitAbortRef = useRef<AbortController | null>(null);
 
   // Recording state
@@ -116,7 +117,19 @@ export default function FormPage() {
         }
         return;
       }
-      if (!ac.signal.aborted) setGoosePortraitUrl(data.imageDataUrl);
+      if (!ac.signal.aborted) {
+        setGoosePortraitUrl(data.imageDataUrl);
+        // Upload portrait to storage in the background
+        const userId = userIdRef.current;
+        if (userId) {
+          uploadPortrait(data.imageDataUrl, userId)
+            .then((url) => {
+              console.log("Portrait uploaded to:", url);
+              setGooseImgStorageUrl(url);
+            })
+            .catch((err) => console.error("Portrait upload failed:", err));
+        }
+      }
     } catch (e) {
       if (e instanceof DOMException && e.name === "AbortError") return;
       if (e instanceof Error && e.name === "AbortError") return;
@@ -243,7 +256,7 @@ export default function FormPage() {
     }
   };
 
-  const uploadsInProgress = photoUploading || audioUploading;
+  const uploadsInProgress = photoUploading || audioUploading || (Boolean(goosePortraitUrl) && !gooseImgStorageUrl);
   const portraitGateActive = Boolean(photoDataUrl);
   const portraitReady = Boolean(goosePortraitUrl);
   const canSubmit = !saving && !uploadsInProgress && !goosePortraitLoading && (!portraitGateActive || portraitReady);
@@ -254,7 +267,7 @@ export default function FormPage() {
 
     const userId = userIdRef.current;
     if (userId) {
-      await upsertProfile(userId, photoStorageUrl ?? null, audioStorageUrl ?? null, goosePortraitUrl ?? null);
+      await upsertProfile(userId, photoStorageUrl ?? null, audioStorageUrl ?? null, gooseImgStorageUrl ?? null);
     }
 
     sessionStorage.setItem("goose_photo", photoDataUrl ?? "");
