@@ -54,6 +54,13 @@ interface DisplaySnap {
   inConversation: boolean;
 }
 
+interface EmojiBurst {
+  id: string;
+  x: number;
+  y: number;
+  emoji: string;
+}
+
 // ── Helpers ────────────────────────────────────────────────────────────────────
 function pairKey(a: string, b: string) {
   return a < b ? `${a}__${b}` : `${b}__${a}`;
@@ -73,6 +80,7 @@ export default function SimulationPage() {
   const [speed, setSpeed] = useState(1);
   const [finalScores, setFinalScores] = useState<Map<string, number>>(new Map());
   const [finalCounts, setFinalCounts] = useState<Map<string, number>>(new Map());
+  const [emojiBursts, setEmojiBursts] = useState<EmojiBurst[]>([]);
 
   // Mutable physics refs — never trigger re-renders
   const goosesRef = useRef<InternalGoose[]>([]);
@@ -258,6 +266,23 @@ export default function SimulationPage() {
       }
 
       update({ status: "done", dialogue, outcome, summary, streamingLine: undefined });
+
+      // Spawn emoji burst between the two geese
+      const posA = goosesRef.current[idxA]?.pos;
+      const posB = goosesRef.current[idxB]?.pos;
+      if (posA && posB) {
+        const burstEmoji = outcome === "positive" ? "💚" : outcome === "negative" ? "💔" : "😐";
+        const burst: EmojiBurst = {
+          id: crypto.randomUUID(),
+          x: (posA.x + posB.x) / 2,
+          y: (posA.y + posB.y) / 2,
+          emoji: burstEmoji,
+        };
+        setEmojiBursts((prev) => [...prev, burst]);
+        setTimeout(() => {
+          setEmojiBursts((prev) => prev.filter((b) => b.id !== burst.id));
+        }, 1200);
+      }
 
       const key = pairKey(a.user_id, b.user_id);
       scoresRef.current.set(
@@ -505,6 +530,22 @@ export default function SimulationPage() {
             >
               {/* Floor texture */}
               <div className="absolute inset-0 opacity-15 dot-bg" />
+
+              {/* Emoji bursts */}
+              <AnimatePresence>
+                {emojiBursts.map((burst) => (
+                  <motion.div
+                    key={burst.id}
+                    className="absolute pointer-events-none select-none text-2xl"
+                    style={{ left: burst.x - 16, top: burst.y - 16 }}
+                    initial={{ opacity: 1, y: 0, scale: 0.5 }}
+                    animate={{ opacity: 0, y: -60, scale: 1.4 }}
+                    transition={{ duration: 1, ease: "easeOut" }}
+                  >
+                    {burst.emoji}
+                  </motion.div>
+                ))}
+              </AnimatePresence>
 
               {/* Geese */}
               {profiles.map((goose, i) => {
@@ -906,7 +947,7 @@ export default function SimulationPage() {
                   ← Profile
                 </GooseButton>
                 <GooseButton onClick={() => window.location.reload()}>
-                  Play Again 🪿
+                  Rnn Again 🪿
                 </GooseButton>
               </div>
             </motion.div>
