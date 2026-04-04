@@ -33,7 +33,7 @@ export async function goosifyWithElevenLabs(
   const form = new FormData();
   form.append(
     "audio",
-    new Blob([audioBuffer], { type: audioMimeType }),
+    new Blob([audioBuffer.buffer as ArrayBuffer], { type: audioMimeType }),
     "input.wav",
   );
   form.append("model_id", "eleven_english_sts_v2");
