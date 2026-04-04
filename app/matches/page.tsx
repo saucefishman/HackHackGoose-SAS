@@ -661,7 +661,8 @@ export default function MatchesPage() {
           Find Your Flock 🪿
         </h1>
         <p className="text-white/80 font-semibold text-sm mt-0.5">
-          {profiles.length - index} goose{profiles.length - index !== 1 ? "es" : ""} left in the pond
+          {profiles.length - index}{" "}
+          {profiles.length - index === 1 ? "goose" : "geese"} left in the pond
         </p>
         {!passClipEnabled ? (
           <button

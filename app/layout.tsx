@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Fredoka, Lilita_One } from "next/font/google";
 import NavBar from "@/components/NavBar";
 import MatchNotifier from "@/components/MatchNotifier";
+import MessageNotifier from "@/components/MessageNotifier";
 import "./globals.css";
 
 const fredoka = Fredoka({
@@ -31,6 +32,7 @@ export default function RootLayout({
       <body className="min-h-full flex flex-col">
         <NavBar />
         <MatchNotifier />
+        <MessageNotifier />
         {children}
       </body>
     </html>

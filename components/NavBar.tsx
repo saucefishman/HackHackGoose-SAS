@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, usePathname } from "next/navigation";
 import { motion } from "framer-motion";
 import { ChevronDown } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
@@ -10,6 +10,9 @@ import type { User } from "@supabase/supabase-js";
 
 export default function NavBar() {
   const router = useRouter();
+  const pathname = usePathname();
+  /** Desktop: messages uses a full-width bar under the nav (mobile already gets this via globals.css `.site-nav`). */
+  const messagesBar = pathname?.startsWith("/messages") ?? false;
   const [user, setUser] = useState<User | null>(null);
   const [signingOut, setSigningOut] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
@@ -57,7 +60,11 @@ export default function NavBar() {
 
   return (
     <nav
-      className="site-nav w-full flex items-center justify-between px-5"
+      className={
+        messagesBar
+          ? "site-nav w-full flex items-center justify-between bg-bg px-5 md:border-b-[3px] md:border-dark"
+          : "site-nav w-full flex items-center justify-between px-5"
+      }
       style={{ zIndex: 50 }}
     >
       {/* Logo */}
