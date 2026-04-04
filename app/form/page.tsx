@@ -8,7 +8,7 @@ import GooseButton from "@/components/GooseButton";
 import GooseSVG from "@/components/GooseSVG";
 import { goosifyAudio } from "@/lib/gooseAudio";
 import { createClient } from "@/lib/supabase/client";
-import { uploadPhoto, uploadPortrait, uploadAudio, upsertProfile } from "@/utils/supabase";
+import { uploadPhoto, uploadAudio, upsertProfile } from "@/utils/supabase";
 
 const MAX_RECORDING_SECONDS = 30;
 
@@ -24,14 +24,6 @@ function FormContent() {
   const [photoStorageUrl, setPhotoStorageUrl] = useState<string | null>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
-
-  // Portrait state (from main branch)
-  const [goosePortraitUrl, setGoosePortraitUrl] = useState<string | null>(null);
-  const [portraitIssue, setPortraitIssue] = useState<"no_human" | "generic" | null>(null);
-  const [goosePortraitLoading, setGoosePortraitLoading] = useState(false);
-  const [goosePortraitError, setGoosePortraitError] = useState<string | null>(null);
-  const [gooseImgStorageUrl, setGooseImgStorageUrl] = useState<string | null>(null);
-  const portraitAbortRef = useRef<AbortController | null>(null);
 
   // Recording state
   const [recording, setRecording] = useState(false);
@@ -81,67 +73,6 @@ function FormContent() {
     }
   }, [cameraActive]);
 
-  const fetchGoosePortrait = useCallback(async (imageDataUrl: string) => {
-    portraitAbortRef.current?.abort();
-    const ac = new AbortController();
-    portraitAbortRef.current = ac;
-    setGoosePortraitLoading(true);
-    setGoosePortraitError(null);
-    setPortraitIssue(null);
-    setGoosePortraitUrl(null);
-    try {
-      const res = await fetch("/api/goose-portrait", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ image: imageDataUrl }),
-        signal: ac.signal,
-      });
-      const data = (await res.json()) as {
-        imageDataUrl?: string;
-        error?: string;
-        hint?: string;
-        code?: string;
-      };
-      if (!res.ok) {
-        if (!ac.signal.aborted) {
-          const hint = data.hint ? ` ${data.hint}` : "";
-          setGoosePortraitError((data.error || `Request failed (${res.status})`) + hint);
-          setPortraitIssue(data.code === "NO_HUMAN" ? "no_human" : "generic");
-        }
-        return;
-      }
-      if (typeof data.imageDataUrl !== "string" || !data.imageDataUrl) {
-        if (!ac.signal.aborted) {
-          setGoosePortraitError("No image returned from the server.");
-          setPortraitIssue("generic");
-        }
-        return;
-      }
-      if (!ac.signal.aborted) {
-        setGoosePortraitUrl(data.imageDataUrl);
-        // Upload portrait to storage in the background
-        const userId = userIdRef.current;
-        if (userId) {
-          uploadPortrait(data.imageDataUrl, userId)
-            .then((url: string) => {
-              console.log("Portrait uploaded to:", url);
-              setGooseImgStorageUrl(url);
-            })
-            .catch((err: unknown) => console.error("Portrait upload failed:", err));
-        }
-      }
-    } catch (e) {
-      if (e instanceof DOMException && e.name === "AbortError") return;
-      if (e instanceof Error && e.name === "AbortError") return;
-      if (!ac.signal.aborted) {
-        setGoosePortraitError(e instanceof Error ? e.message : "Could not generate goose portrait.");
-        setPortraitIssue("generic");
-      }
-    } finally {
-      if (!ac.signal.aborted) setGoosePortraitLoading(false);
-    }
-  }, []);
-
   const handlePhotoUpload = useCallback(async (dataUrl: string) => {
     const userId = userIdRef.current;
     if (!userId) return;
@@ -177,15 +108,9 @@ function FormContent() {
     streamRef.current?.getTracks().forEach((t) => t.stop());
     setCameraActive(false);
     handlePhotoUpload(dataUrl);
-    void fetchGoosePortrait(dataUrl);
-  }, [handlePhotoUpload, fetchGoosePortrait]);
+  }, [handlePhotoUpload]);
 
   const retakePhoto = () => {
-    portraitAbortRef.current?.abort();
-    setGoosePortraitUrl(null);
-    setGoosePortraitError(null);
-    setPortraitIssue(null);
-    setGoosePortraitLoading(false);
     setPhotoDataUrl(null);
     setPhotoStorageUrl(null);
     startCamera();
@@ -255,10 +180,8 @@ function FormContent() {
     }
   };
 
-  const uploadsInProgress = photoUploading || audioUploading || (Boolean(goosePortraitUrl) && !gooseImgStorageUrl);
-  const portraitGateActive = Boolean(photoDataUrl);
-  const portraitReady = Boolean(goosePortraitUrl);
-  const canSubmit = !saving && !uploadsInProgress && !goosePortraitLoading && (!portraitGateActive || portraitReady);
+  const uploadsInProgress = photoUploading || audioUploading;
+  const canSubmit = !saving && !uploadsInProgress;
 
   const handleSubmit = async () => {
     if (!canSubmit) return;
@@ -266,11 +189,10 @@ function FormContent() {
 
     const userId = userIdRef.current;
     if (userId) {
-      await upsertProfile(userId, photoStorageUrl ?? null, audioStorageUrl ?? null, gooseImgStorageUrl ?? null);
+      await upsertProfile(userId, photoStorageUrl ?? null, audioStorageUrl ?? null, null);
     }
 
     sessionStorage.setItem("goose_photo", photoDataUrl ?? "");
-    sessionStorage.setItem("goose_portrait", goosePortraitUrl ?? "");
     sessionStorage.setItem("goose_audio", audioUrl ?? "");
     router.push("/hatching");
   };
@@ -302,7 +224,7 @@ function FormContent() {
           className="flex-1 rounded-2xl p-6 flex flex-col items-center gap-4"
           style={{ background: "#ffd6ea", border: "3px solid #1a1a1a", boxShadow: "6px 6px 0px #1a1a1a" }}
         >
-          <h2 className="text-2xl font-bold text-dark">📸 Your Goose Face</h2>
+          <h2 className="text-2xl font-bold text-dark">📸 Your Pre-Goose Face</h2>
 
           <div
             className="w-full aspect-square rounded-xl overflow-hidden flex items-center justify-center"
@@ -332,11 +254,6 @@ function FormContent() {
                 <Camera size={16} className="inline mr-2" />Open Camera
               </GooseButton>
             )
-          ) : portraitIssue === "no_human" && !goosePortraitLoading ? (
-            <GooseButton onClick={retakePhoto} size="md" variant="primary">
-              <Camera size={16} className="inline mr-2" />
-              Rescan my face
-            </GooseButton>
           ) : (
             <GooseButton onClick={retakePhoto} size="md" variant="secondary">
               <RotateCcw size={14} className="inline mr-2" />Retake
@@ -348,41 +265,6 @@ function FormContent() {
               {photoUploading ? "⬆️ Uploading to pond..." : photoStorageUrl ? "✅ Photo saved!" : "📸 Captured"}
             </p>
           )}
-
-          {photoDataUrl && goosePortraitLoading && (
-            <p className="text-sm font-bold text-center animate-pulse" style={{ color: "#c04bff" }}>
-              🪿 Checking your photo and creating your goose…
-            </p>
-          )}
-
-          {photoDataUrl && !goosePortraitLoading && portraitIssue === "no_human" && (
-            <p className="text-sm font-bold text-center" style={{ color: "#d97706" }}>
-              ⚠️ No face detected — rescan your face to continue
-            </p>
-          )}
-
-          {photoDataUrl && !goosePortraitLoading && portraitIssue !== "no_human" && !goosePortraitError && (
-            <p className="text-sm font-bold" style={{ color: "#ff1f7d" }}>✅ Photo captured!</p>
-          )}
-
-          {photoDataUrl && goosePortraitError && (
-            <p className="text-xs font-semibold text-center leading-snug" style={{ color: "#c2410c" }}>
-              {goosePortraitError}
-            </p>
-          )}
-
-          {goosePortraitUrl && !goosePortraitLoading && (
-            <div className="w-full flex flex-col items-center gap-2">
-              <p className="text-sm font-bold" style={{ color: "#00a8cc" }}>Your goose look-alike</p>
-              <div
-                className="w-full max-w-[220px] aspect-square rounded-xl overflow-hidden"
-                style={{ border: "3px solid #1a1a1a", boxShadow: "4px 4px 0 #1a1a1a" }}
-              >
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={goosePortraitUrl} alt="AI goose styled like you" className="w-full h-full object-cover" />
-              </div>
-            </div>
-          )}
         </motion.div>
 
         {/* Recording panel */}
@@ -393,15 +275,14 @@ function FormContent() {
           className="flex-1 rounded-2xl p-6 flex flex-col items-center gap-4"
           style={{ background: "#ccf5ff", border: "3px solid #1a1a1a", boxShadow: "6px 6px 0px #1a1a1a" }}
         >
-          <h2 className="text-2xl font-bold text-dark">🎙️ Your Honk</h2>
+          <h2 className="text-2xl font-bold text-dark">🎙️ Your Voice</h2>
 
           <div
             className="w-full text-center px-4 py-3 rounded-xl font-semibold text-sm leading-relaxed"
             style={{ background: "#ffe600", border: "3px solid #1a1a1a", boxShadow: "3px 3px 0 #1a1a1a" }}
           >
-            &ldquo;Say something a goose would say.
-            <br />Go on. <span className="text-xl">HONK.</span>
-            <br />Tell us about yourself. In goose.&rdquo;
+            Tell us about yourself!
+            <br/> Make sure to mention your (goose's) hobbies or interests!
           </div>
 
           <motion.button
@@ -464,10 +345,7 @@ function FormContent() {
       {/* Submit */}
       <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.45 }}>
         <GooseButton size="lg" onClick={handleSubmit} disabled={!canSubmit}>
-          {saving ? "Saving... 🪿"
-            : uploadsInProgress ? "Uploading... ⬆️"
-            : goosePortraitLoading && portraitGateActive ? "Creating your goose…"
-            : "Goose Me! 🪿"}
+          {saving ? "Saving... 🪿" : uploadsInProgress ? "Uploading... ⬆️" : "Goose Me! 🪿"}
         </GooseButton>
       </motion.div>
     </main>

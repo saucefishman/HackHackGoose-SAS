@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import GooseRunning from "@/components/GooseRunning";
 import { createClient } from "@/lib/supabase/client";
+import { uploadPortrait } from "@/utils/supabase";
 
 const messages = [
   "Counting your feathers...",
@@ -35,40 +36,65 @@ export default function HatchingPage() {
 
     async function analyzeAndNavigate() {
       try {
-        // Use raw (pre-goosification) audio so Gemini can understand the words
         const audioUrl = sessionStorage.getItem("goose_audio_raw") || sessionStorage.getItem("goose_audio");
         const photoDataUrl = sessionStorage.getItem("goose_photo") ?? "";
 
-        // Get the auth session so the route can write as this user
         const supabase = createClient();
         const { data: { session } } = await supabase.auth.getSession();
         const accessToken = session?.access_token ?? "";
+        const userId = session?.user?.id ?? null;
 
-        if (audioUrl) {
-          // Fetch the blob from the blob URL captured in the form page
-          const audioBlob = await fetch(audioUrl).then((r) => r.blob());
-
-          const formData = new FormData();
-          formData.append("audio", audioBlob, "honk.webm");
-          formData.append("accessToken", accessToken);
-          formData.append("photoDataUrl", photoDataUrl);
-
-          const res = await fetch("/api/analyze-audio", {
-            method: "POST",
-            body: formData,
-          });
-
-          if (res.ok) {
+        // Run audio analysis and portrait generation in parallel
+        const [audioResult, portraitResult] = await Promise.allSettled([
+          // Audio analysis
+          (async () => {
+            if (!audioUrl) return null;
+            const audioBlob = await fetch(audioUrl).then((r) => r.blob());
+            const formData = new FormData();
+            formData.append("audio", audioBlob, "honk.webm");
+            formData.append("accessToken", accessToken);
+            const res = await fetch("/api/analyze-audio", { method: "POST", body: formData });
+            if (!res.ok) {
+              const body = await res.json().catch(() => ({}));
+              console.error("Audio analysis failed:", body.error, body.detail);
+              return null;
+            }
             const { personality } = await res.json();
             sessionStorage.setItem("goose_personality", JSON.stringify(personality));
-          } else {
-            const body = await res.json().catch(() => ({}));
-            console.error("Audio analysis failed:", body.error, body.detail);
-          }
-        }
+            return personality;
+          })(),
+          // Portrait generation
+          (async () => {
+            if (!photoDataUrl) return null;
+            const res = await fetch("/api/goose-portrait", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ image: photoDataUrl }),
+            });
+            if (!res.ok) {
+              console.error("Portrait generation failed:", res.status);
+              return null;
+            }
+            const data = await res.json();
+            if (!data.imageDataUrl) return null;
+            sessionStorage.setItem("goose_portrait", data.imageDataUrl);
+            // Upload portrait to storage and save to DB
+            if (userId) {
+              const storageUrl = await uploadPortrait(data.imageDataUrl, userId);
+              const supabaseClient = createClient();
+              await supabaseClient
+                .from("profiles")
+                .update({ goose_img: storageUrl })
+                .eq("user_id", userId);
+            }
+            return data.imageDataUrl;
+          })(),
+        ]);
+
+        if (audioResult.status === "rejected") console.error("Audio task error:", audioResult.reason);
+        if (portraitResult.status === "rejected") console.error("Portrait task error:", portraitResult.reason);
       } catch (err) {
         console.error("Hatching error:", err);
-        // Don't block navigation — proceed even if analysis fails
       } finally {
         clearInterval(interval);
         router.push("/profile");
