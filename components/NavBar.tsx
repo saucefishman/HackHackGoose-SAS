@@ -95,7 +95,7 @@ export default function NavBar() {
             whileTap={{ scale: 0.94 }}
           >
             <Link
-              href="/login"
+              href="/login?mode=signin"
               className="text-xs font-bold px-4 py-2 rounded-xl no-underline"
               style={{
                 background: "#ffe600",
