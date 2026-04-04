@@ -24,8 +24,12 @@ export default function FlockPage() {
   const [matches, setMatches] = useState<MatchProfile[]>([]);
   const [loading, setLoading] = useState(true);
   const [myUserId, setMyUserId] = useState<string | null>(null);
+  const [myGooseImg, setMyGooseImg] = useState<string | null>(null);
   const [selected, setSelected] = useState<MatchProfile | null>(null);
   const [removing, setRemoving] = useState<string | null>(null);
+  const [kidUrl, setKidUrl] = useState<string | null>(null);
+  const [kidLoading, setKidLoading] = useState(false);
+  const [kidError, setKidError] = useState<string | null>(null);
 
   useEffect(() => {
     async function load() {
@@ -36,9 +40,11 @@ export default function FlockPage() {
 
       const { data: profile } = await supabase
         .from("profiles")
-        .select("matches")
+        .select("matches, goose_img")
         .eq("user_id", user.id)
         .single();
+
+      setMyGooseImg(profile?.goose_img ?? null);
 
       const matchIds: string[] = profile?.matches ?? [];
       if (matchIds.length === 0) { setLoading(false); return; }
@@ -53,6 +59,46 @@ export default function FlockPage() {
     }
     load();
   }, [router]);
+
+  async function makeKid(match: MatchProfile) {
+    if (!myGooseImg || !match.goose_img) {
+      setKidError("Both geese need a portrait first.");
+      return;
+    }
+    setKidLoading(true);
+    setKidUrl(null);
+    setKidError(null);
+    try {
+      // Fetch both images as blobs and convert to data URLs to ensure proper format
+      const [resA, resB] = await Promise.all([
+        fetch(myGooseImg),
+        fetch(match.goose_img),
+      ]);
+      const [blobA, blobB] = await Promise.all([resA.blob(), resB.blob()]);
+      function blobToDataUrl(blob: Blob): Promise<string> {
+        return new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(reader.result as string);
+          reader.onerror = reject;
+          reader.readAsDataURL(blob);
+        });
+      }
+      const [parentA, parentB] = await Promise.all([blobToDataUrl(blobA), blobToDataUrl(blobB)]);
+
+      const res = await fetch("/api/make-kid", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ parentA, parentB }),
+      });
+      const data = await res.json();
+      if (!res.ok) { setKidError(data.error ?? "Failed to make kid"); return; }
+      setKidUrl(data.imageDataUrl);
+    } catch (err) {
+      setKidError(String(err));
+    } finally {
+      setKidLoading(false);
+    }
+  }
 
   async function removeMatch(matchId: string) {
     if (!myUserId) return;
@@ -144,7 +190,7 @@ export default function FlockPage() {
                 <div className="flex gap-2 flex-shrink-0">
                   <motion.button
                     whileTap={{ scale: 0.88 }}
-                    onClick={() => setSelected(match)}
+                    onClick={() => { setSelected(match); setKidUrl(null); setKidError(null); }}
                     className="w-10 h-10 rounded-xl flex items-center justify-center font-bold text-lg cursor-pointer"
                     style={{ background: "#ffe600", border: "2.5px solid #1a1a1a", boxShadow: "2px 2px 0 #1a1a1a" }}
                   >
@@ -256,6 +302,60 @@ export default function FlockPage() {
                     </div>
                   </div>
                 ) : null}
+
+                {/* Make Kid */}
+                <div className="w-full flex flex-col items-center gap-3">
+                  <motion.button
+                    whileTap={{ scale: 0.94 }}
+                    onClick={() => makeKid(selected)}
+                    disabled={kidLoading}
+                    className="w-full py-3 rounded-2xl font-bold text-dark text-base cursor-pointer"
+                    style={{ background: "#ff1f7d", border: "3px solid #1a1a1a", boxShadow: "4px 4px 0 #1a1a1a", color: "white", opacity: kidLoading ? 0.7 : 1 }}
+                  >
+                    {kidLoading ? "Hatching..." : "🥚 Make a Kid"}
+                  </motion.button>
+
+                  {kidLoading && (
+                    <div className="flex flex-col items-center gap-1">
+                      <motion.div
+                        animate={{ rotate: 360 }}
+                        transition={{ duration: 1, repeat: Infinity, ease: "linear" }}
+                        className="text-3xl"
+                      >🪿</motion.div>
+                      <p className="text-xs font-bold text-dark/50 animate-pulse">Consulting the stork...</p>
+                    </div>
+                  )}
+
+                  {kidError && (
+                    <p className="text-xs font-semibold text-red-500 text-center">{kidError}</p>
+                  )}
+
+                  {kidUrl && (
+                    <motion.div
+                      initial={{ opacity: 0, scale: 0.8 }}
+                      animate={{ opacity: 1, scale: 1 }}
+                      transition={{ type: "spring", stiffness: 260, damping: 18 }}
+                      className="flex flex-col items-center gap-2 w-full"
+                    >
+                      <p className="font-bold text-sm text-dark">🐣 Your baby goose!</p>
+                      <div
+                        className="w-48 h-48 rounded-2xl overflow-hidden"
+                        style={{ border: "3px solid #1a1a1a", boxShadow: "4px 4px 0 #1a1a1a" }}
+                      >
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img src={kidUrl} alt="Baby goose" className="w-full h-full object-cover" />
+                      </div>
+                      <a
+                        href={kidUrl}
+                        download="baby-goose.png"
+                        className="text-xs font-bold underline cursor-pointer"
+                        style={{ color: "#c04bff" }}
+                      >
+                        Save baby 💾
+                      </a>
+                    </motion.div>
+                  )}
+                </div>
 
                 {/* Buttons */}
                 <div className="flex gap-3 w-full">
