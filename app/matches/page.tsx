@@ -374,12 +374,13 @@ export default function MatchesPage() {
       void (async () => {
         const supabase = createClient();
         try {
-          const { error: likeErr } = await supabase.from("likes").upsert(
+          const { error: likeErr } = await supabase.from("swipes").upsert(
             {
-              liker_id: swiperId,
-              liked_id: likedProfile.user_id,
+              swiper_id: swiperId,
+              swiped_id: likedProfile.user_id,
+              direction: "like"
             },
-            { onConflict: "liker_id,liked_id" }
+            { onConflict: "swiper_id,swiped_id" }
           );
           if (likeErr) console.error("likes upsert:", likeErr);
 
