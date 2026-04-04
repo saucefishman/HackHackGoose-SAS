@@ -475,6 +475,19 @@ export default function SimulationPage() {
     })
     .filter((p) => p.gooseA && p.gooseB);
 
+  const myId = myUserIdRef.current;
+  const myPairs = myId
+    ? [...finalScores.entries()]
+        .filter(([key]) => key.includes(myId))
+        .sort(([, a], [, b]) => b - a)
+        .map(([key, score]) => {
+          const [idA, idB] = key.split("__");
+          const other = profiles.find((p) => p.user_id === (idA === myId ? idB : idA));
+          return { other, score, count: finalCounts.get(key) ?? 0 };
+        })
+        .filter((p) => p.other)
+    : [];
+
   const graphNodes = profiles.map((g, i) => {
     const angle = (i / Math.max(profiles.length, 1)) * 2 * Math.PI - Math.PI / 2;
     return { goose: g, cx: 220 + 170 * Math.cos(angle), cy: 220 + 170 * Math.sin(angle) };
@@ -1004,76 +1017,137 @@ export default function SimulationPage() {
               </div>
             </motion.div>
 
-            {/* Top Pairs + actions */}
+            {/* Top Pairs + Your Connections side by side */}
             <motion.div
               initial={{ opacity: 0, x: 20 }}
               animate={{ opacity: 1, x: 0 }}
               transition={{ delay: 0.25 }}
-              className="flex flex-col gap-5 w-full lg:w-72"
+              className="flex flex-col gap-5 w-full lg:flex-1"
             >
-              <div>
-                <h3
-                  className="font-bold text-xl mb-3"
-                  style={{ fontFamily: "var(--font-lilita)" }}
-                >
-                  🏆 Top Pairs
-                </h3>
-                {topPairs.length === 0 ? (
-                  <p className="text-sm text-dark/50 italic">
-                    No positive connections this time...
-                  </p>
-                ) : (
-                  <div className="flex flex-col gap-2">
-                    {topPairs.map(({ gooseA, gooseB, score, count }, i) => (
-                      <div
-                        key={i}
-                        className="flex items-center gap-3 px-3 py-2.5 rounded-xl"
-                        style={{
-                          background: i === 0 ? "#ffe600" : "#fff8b0",
-                          border: "2.5px solid #1a1a1a",
-                          boxShadow: "3px 3px 0 #1a1a1a",
-                        }}
-                      >
-                        <span className="text-lg">
-                          {i === 0 ? "🥇" : i === 1 ? "🥈" : "🥉"}
-                        </span>
-                        <div className="flex -space-x-2">
-                          {[gooseA!, gooseB!].map((g, idx) => (
-                            <div
-                              key={idx}
-                              className="w-8 h-8 rounded-full overflow-hidden shrink-0"
-                              style={{ border: "2px solid #1a1a1a" }}
-                            >
-                              {g.goose_img ? (
-                                // eslint-disable-next-line @next/next/no-img-element
-                                <img
-                                  src={g.goose_img}
-                                  className="w-full h-full object-cover"
-                                  alt=""
-                                />
-                              ) : (
-                                <div
-                                  className="w-full h-full"
-                                  style={{ background: "#ccf5ff" }}
-                                />
-                              )}
-                            </div>
-                          ))}
+              <div className="flex flex-col sm:flex-row gap-5 items-start">
+                {/* Top Pairs */}
+                <div className="flex-1 min-w-0">
+                  <h3
+                    className="font-bold text-xl mb-3"
+                    style={{ fontFamily: "var(--font-lilita)" }}
+                  >
+                    🏆 Top Pairs
+                  </h3>
+                  {topPairs.length === 0 ? (
+                    <p className="text-sm text-dark/50 italic">
+                      No positive connections this time...
+                    </p>
+                  ) : (
+                    <div className="flex flex-col gap-2">
+                      {topPairs.map(({ gooseA, gooseB, score, count }, i) => (
+                        <div
+                          key={i}
+                          className="flex items-center gap-3 px-3 py-2.5 rounded-xl"
+                          style={{
+                            background: i === 0 ? "#ffe600" : "#fff8b0",
+                            border: "2.5px solid #1a1a1a",
+                            boxShadow: "3px 3px 0 #1a1a1a",
+                          }}
+                        >
+                          <span className="text-lg">
+                            {i === 0 ? "🥇" : i === 1 ? "🥈" : "🥉"}
+                          </span>
+                          <div className="flex -space-x-2">
+                            {[gooseA!, gooseB!].map((g, idx) => (
+                              <div
+                                key={idx}
+                                className="w-8 h-8 rounded-full overflow-hidden shrink-0"
+                                style={{ border: "2px solid #1a1a1a" }}
+                              >
+                                {g.goose_img ? (
+                                  // eslint-disable-next-line @next/next/no-img-element
+                                  <img
+                                    src={g.goose_img}
+                                    className="w-full h-full object-cover"
+                                    alt=""
+                                  />
+                                ) : (
+                                  <div
+                                    className="w-full h-full"
+                                    style={{ background: "#ccf5ff" }}
+                                  />
+                                )}
+                              </div>
+                            ))}
+                          </div>
+                          <div className="flex-1 min-w-0">
+                            <p className="text-xs font-bold truncate">
+                              {gooseA!.name} × {gooseB!.name}
+                            </p>
+                            <p className="text-xs text-dark/55">
+                              {score > 0 ? "+" : ""}
+                              {score} pt{Math.abs(score) !== 1 ? "s" : ""} · {count} chat
+                              {count !== 1 ? "s" : ""}
+                            </p>
+                          </div>
                         </div>
-                        <div className="flex-1 min-w-0">
-                          <p className="text-xs font-bold truncate">
-                            {gooseA!.name} × {gooseB!.name}
-                          </p>
-                          <p className="text-xs text-dark/55">
-                            {score > 0 ? "+" : ""}
-                            {score} pt{Math.abs(score) !== 1 ? "s" : ""} · {count} chat
-                            {count !== 1 ? "s" : ""}
-                          </p>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                {/* My Connections */}
+                <div className="flex-1 min-w-0">
+                  <h3
+                    className="font-bold text-xl mb-3"
+                    style={{ fontFamily: "var(--font-lilita)" }}
+                  >
+                    🪿 Your Connections
+                  </h3>
+                  {myPairs.length === 0 ? (
+                    <p className="text-sm text-dark/50 italic">
+                      You didn't connect with anyone... honk louder next time.
+                    </p>
+                  ) : (
+                    <div className="flex flex-col gap-2">
+                      {myPairs.map(({ other, score, count }, i) => (
+                        <div
+                          key={i}
+                          className="flex items-center gap-3 px-3 py-2.5 rounded-xl"
+                          style={{
+                            background: score > 0 ? "#e8ffcc" : score < 0 ? "#ffe0ea" : "#f0f0f0",
+                            border: `2.5px solid ${score > 0 ? "#8aff3c" : score < 0 ? "#ff1f7d" : "#aaa"}`,
+                            boxShadow: `3px 3px 0 ${score > 0 ? "#8aff3c" : score < 0 ? "#ff1f7d" : "#aaa"}`,
+                          }}
+                        >
+                          <span className="text-lg">
+                            {score > 0 ? "💚" : score < 0 ? "💔" : "😐"}
+                          </span>
+                          <div
+                            className="w-8 h-8 rounded-full overflow-hidden shrink-0"
+                            style={{
+                              border: `2px solid ${score > 0 ? "#8aff3c" : score < 0 ? "#ff1f7d" : "#aaa"}`,
+                            }}
+                          >
+                            {other!.goose_img ? (
+                              // eslint-disable-next-line @next/next/no-img-element
+                              <img
+                                src={other!.goose_img}
+                                className="w-full h-full object-cover"
+                                alt=""
+                              />
+                            ) : (
+                              <div className="w-full h-full" style={{ background: "#ccf5ff" }} />
+                            )}
+                          </div>
+                          <div className="flex-1 min-w-0">
+                            <p className="text-xs font-bold truncate">{other!.name}</p>
+                            <p className="text-xs text-dark/55">
+                              {score > 0 ? "+" : ""}
+                              {score} pt{Math.abs(score) !== 1 ? "s" : ""} · {count} chat
+                              {count !== 1 ? "s" : ""}
+                            </p>
+                          </div>
                         </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
+                      ))}
+                    </div>
+                  )}
+                </div>
               </div>
 
               <div className="flex gap-3 flex-wrap">
