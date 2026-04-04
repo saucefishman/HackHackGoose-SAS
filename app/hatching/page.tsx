@@ -140,7 +140,7 @@ export default function HatchingPage() {
 
   return (
     <main
-      className="min-h-screen flex flex-col items-center justify-center gap-10 px-6 overflow-x-hidden relative"
+      className="min-h-screen flex flex-col items-stretch justify-center gap-10 px-6 overflow-x-hidden relative"
       style={{ background: "#fffbee" }}
     >
       {DEBUG_STAY_ON_HATCHING ? (
@@ -179,8 +179,8 @@ export default function HatchingPage() {
         }}
       />
 
-      {/* Big egg card in center — w-full so full-bleed loader can span viewport */}
-      <div className="relative z-10 flex w-full max-w-full flex-col items-center gap-8">
+      {/* Column: stretch so the goose strip can true full-bleed; inner blocks stay centered */}
+      <div className="relative z-10 flex w-full min-w-0 max-w-full flex-col items-center gap-8 self-stretch">
 
         {/* Title */}
         <motion.h1
@@ -193,9 +193,9 @@ export default function HatchingPage() {
           Hatching Your Goose... 🥚
         </motion.h1>
 
-        {/* Full-width dance loader — margin bleed avoids Framer `transform` vs Tailwind translate conflicts */}
+        {/* Full-bleed white strip: breakout of px-6 using symmetric negative margins */}
         <div
-          className="relative w-screen max-w-[100vw] shrink-0 overflow-x-hidden py-2 ml-[calc(50%-50vw)]"
+          className="relative -mx-6 w-[calc(100%+3rem)] max-w-[100vw] shrink-0 overflow-x-hidden py-2"
           style={{
             background: "white",
             borderTop: "3px solid #1a1a1a",
