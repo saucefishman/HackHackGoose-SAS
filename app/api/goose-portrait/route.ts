@@ -28,23 +28,24 @@ const NO_HUMAN_FALLBACK_MESSAGE =
 const BLANK_OR_BLACK_MESSAGE =
   "This looks like a dark or blank frame (lens covered, camera pointed away, or lights off). Turn on lighting, unblock the camera, point it at your face, then rescan.";
 
-const VISION_UNCERTAIN_MESSAGE =
-  "We couldn’t verify a clear person in this photo. Use bright, even lighting, face the camera, and rescan your face.";
+const HUMAN_CHECK_PROMPT = `You verify photos for an app that turns people into cartoon geese.
 
-const HUMAN_CHECK_PROMPT = `You verify photos for an app that turns people into cartoon geese. Be STRICT.
+Set humanVisible to TRUE if you can see a real human who is clearly the subject — including normal selfies in dim or warm lighting, darker skin tones, or partial face (as long as you can tell it is a person’s face or upper body). Moderate blur or shadows are OK if a person is still recognizable.
 
-humanVisible must be FALSE unless you can clearly see a real human as the main subject with identifiable face or upper-body detail you could describe.
+Set humanVisible to FALSE only when there is clearly NO usable human subject, for example:
+- Solid black, solid white, or almost perfectly uniform color (blank screen, lens cap, empty wall)
+- No person at all, or only tiny distant figures, pets, objects, or scenery
+- Statues, cartoons, or TV/phone screens as the only “person”
+- So dark or so blurry that you cannot tell a human is present at all
 
-ALWAYS answer FALSE for: solid black, solid white, or nearly uniform color frames; corrupted/empty-looking captures; lens cap / pitch-black room with no visible features; only noise/static; no person; person a tiny speck; only back of head; statues, paintings, or screens showing people; mirrors where the person is not clearly visible; only pets/objects/landscape.
-
-Answer FALSE if too dark or too blurry to make out eyes/nose OR face region.
-
-Only TRUE if a live human is clearly present and well enough lit to create a portrait.
+When unsure between “dim but I see a face” vs “no person”, choose TRUE.
 
 Respond with ONLY valid JSON, no markdown fences:
-{"humanVisible":true or false,"message":"If false: one short sentence with concrete tips, ending with rescanning with the camera. If true, use an empty string."}`;
+{"humanVisible":true or false,"message":"If false: one short sentence with tips and ask them to rescan. If true, use an empty string."}`;
 
-/** Blocks plain black screens and near-uniform dark frames before calling Gemini vision. */
+/**
+ * Only rejects obviously blank frames: nearly uniform black/white (not dimly lit faces — those have texture = higher variance).
+ */
 async function rejectIfNearlyBlankOrBlack(imageBuffer: Buffer): Promise<string | null> {
   try {
     const meta = await sharp(imageBuffer).metadata();
@@ -74,12 +75,18 @@ async function rejectIfNearlyBlankOrBlack(imageBuffer: Buffer): Promise<string |
     const mean = sum / pixelCount;
     const variance = Math.max(0, sumSq / pixelCount - mean * mean);
 
-    // Uniform near-black (#000 screen, covered lens, closed shutter)
-    if (mean < 32 && variance < 220) {
+    const nearlyUniform = variance < 90;
+
+    // True blank / #000 / lens cap: very dark AND almost no variation across the frame
+    if (nearlyUniform && mean < 14) {
       return BLANK_OR_BLACK_MESSAGE;
     }
-    // Uniform near-white empty frame
-    if (mean > 245 && variance < 180) {
+    // Extremely dark flat card only (stricter than above for edge JPEG noise)
+    if (mean < 6 && variance < 120) {
+      return BLANK_OR_BLACK_MESSAGE;
+    }
+    // Blown-out empty frame: very bright AND almost no variation
+    if (nearlyUniform && mean > 249) {
       return "This photo looks like a blank or empty frame. Center your face in the camera and rescan.";
     }
     return null;
@@ -165,23 +172,53 @@ function parseHumanCheck(raw: string): { humanVisible: boolean; message: string 
     .replace(/^```(?:json)?\s*/i, "")
     .replace(/\s*```$/i, "")
     .trim();
-  try {
-    const j = JSON.parse(cleaned) as {
-      humanVisible?: unknown;
-      human_visible?: unknown;
-      message?: unknown;
-    };
-    const vis = j.humanVisible ?? j.human_visible;
-    if (typeof vis !== "boolean") return null;
-    const message = typeof j.message === "string" ? j.message.trim() : "";
-    return { humanVisible: vis, message };
-  } catch {
-    return null;
+
+  const tryParse = (s: string): { humanVisible: boolean; message: string } | null => {
+    try {
+      const j = JSON.parse(s) as {
+        humanVisible?: unknown;
+        human_visible?: unknown;
+        message?: unknown;
+      };
+      const vis = j.humanVisible ?? j.human_visible;
+      if (typeof vis !== "boolean") return null;
+      const message = typeof j.message === "string" ? j.message.trim() : "";
+      return { humanVisible: vis, message };
+    } catch {
+      return null;
+    }
+  };
+
+  let result = tryParse(cleaned);
+  if (!result) {
+    const start = cleaned.indexOf("{");
+    if (start >= 0) {
+      let depth = 0;
+      for (let i = start; i < cleaned.length; i++) {
+        if (cleaned[i] === "{") depth++;
+        if (cleaned[i] === "}") {
+          depth--;
+          if (depth === 0) {
+            result = tryParse(cleaned.slice(start, i + 1));
+            break;
+          }
+        }
+      }
+    }
   }
+  if (!result) {
+    const loose = cleaned.match(/"human_?visible"\s*:\s*(true|false)/i);
+    if (loose) {
+      const humanVisible = loose[1].toLowerCase() === "true";
+      return { humanVisible, message: "" };
+    }
+  }
+  return result;
 }
 
 /**
- * Fail closed: any network/parse/API issue → treat as no human (no goose from junk frames).
+ * If the vision call fails or the model returns non-JSON, allow generation (fail open).
+ * Only block when the model explicitly returns humanVisible: false.
  */
 async function checkHumanVisible(
   apiKey: string,
@@ -212,26 +249,26 @@ async function checkHumanVisible(
       body: JSON.stringify(payload),
     });
   } catch (e) {
-    console.warn("[goose-portrait] human check fetch failed", e);
-    return { humanVisible: false, message: VISION_UNCERTAIN_MESSAGE };
+    console.warn("[goose-portrait] human check fetch failed, allowing portrait", e);
+    return { humanVisible: true, message: "" };
   }
   const rawText = await res.text();
   let data: GeminiResponse;
   try {
     data = JSON.parse(rawText) as GeminiResponse;
   } catch {
-    console.warn("[goose-portrait] human check bad JSON");
-    return { humanVisible: false, message: VISION_UNCERTAIN_MESSAGE };
+    console.warn("[goose-portrait] human check bad JSON envelope, allowing portrait");
+    return { humanVisible: true, message: "" };
   }
   if (!res.ok) {
-    console.warn("[goose-portrait] human check API error", res.status, data.error?.message);
-    return { humanVisible: false, message: VISION_UNCERTAIN_MESSAGE };
+    console.warn("[goose-portrait] human check API error, allowing portrait", res.status, data.error?.message);
+    return { humanVisible: true, message: "" };
   }
   const text = extractTextFromResponse(data);
   const parsed = parseHumanCheck(text);
   if (!parsed) {
-    console.warn("[goose-portrait] human check unparseable:", text.slice(0, 200));
-    return { humanVisible: false, message: VISION_UNCERTAIN_MESSAGE };
+    console.warn("[goose-portrait] human check unparseable, allowing portrait:", text.slice(0, 200));
+    return { humanVisible: true, message: "" };
   }
   if (!parsed.humanVisible) {
     return {
@@ -240,6 +277,108 @@ async function checkHumanVisible(
     };
   }
   return { humanVisible: true, message: "" };
+}
+
+const STRICT_PERSON_PROMPT = `This photo was sent to an app that needs a real person in the frame.
+
+Is there at least ONE clearly visible real human (face, or obvious head-and-shoulders / upper body) in this image?
+
+Answer FALSE for: only a wall, room corner, ceiling, floor, furniture, outdoor scenery, sky, grass, pets, vehicles, food, or objects with NO person visible. FALSE if the frame is scenery/background only.
+
+Answer TRUE only if an actual human is clearly present.
+
+Respond with ONLY valid JSON, no markdown:
+{"personVisible":true or false}`;
+
+function parseStrictPersonVisible(raw: string): boolean | null {
+  const cleaned = raw
+    .trim()
+    .replace(/^```(?:json)?\s*/i, "")
+    .replace(/\s*```$/i, "")
+    .trim();
+
+  const tryParse = (s: string): boolean | null => {
+    try {
+      const j = JSON.parse(s) as {
+        personVisible?: unknown;
+        person_visible?: unknown;
+      };
+      const v = j.personVisible ?? j.person_visible;
+      if (typeof v !== "boolean") return null;
+      return v;
+    } catch {
+      return null;
+    }
+  };
+
+  let result = tryParse(cleaned);
+  if (result === null) {
+    const start = cleaned.indexOf("{");
+    if (start >= 0) {
+      let depth = 0;
+      for (let i = start; i < cleaned.length; i++) {
+        if (cleaned[i] === "{") depth++;
+        if (cleaned[i] === "}") {
+          depth--;
+          if (depth === 0) {
+            result = tryParse(cleaned.slice(start, i + 1));
+            break;
+          }
+        }
+      }
+    }
+  }
+  if (result === null) {
+    const m = cleaned.match(/"person_?visible"\s*:\s*(true|false)/i);
+    if (m) return m[1].toLowerCase() === "true";
+  }
+  return result;
+}
+
+/**
+ * Stricter check for “is a person actually in the photo?” — used when the image model returns no image
+ * (common when there is no human for it to stylize).
+ */
+async function checkPersonVisibleStrict(
+  apiKey: string,
+  mimeType: string,
+  base64: string,
+): Promise<boolean | null> {
+  const visionModel = process.env.GEMINI_VISION_MODEL?.trim() || DEFAULT_VISION_MODEL;
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${visionModel}:generateContent`;
+  const payload = {
+    contents: [
+      {
+        role: "user",
+        parts: [
+          { inlineData: { mimeType: mimeType, data: base64 } },
+          { text: STRICT_PERSON_PROMPT },
+        ],
+      },
+    ],
+  };
+  try {
+    const res = await fetch(url, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "x-goog-api-key": apiKey,
+      },
+      body: JSON.stringify(payload),
+    });
+    const rawText = await res.text();
+    let data: GeminiResponse;
+    try {
+      data = JSON.parse(rawText) as GeminiResponse;
+    } catch {
+      return null;
+    }
+    if (!res.ok) return null;
+    const text = extractTextFromResponse(data);
+    return parseStrictPersonVisible(text);
+  } catch {
+    return null;
+  }
 }
 
 function extractGeneratedImage(data: GeminiResponse): { dataUrl: string } | null {
@@ -256,6 +395,12 @@ function extractGeneratedImage(data: GeminiResponse): { dataUrl: string } | null
   }
   return null;
 }
+
+const NO_IMAGE_NO_PERSON_MESSAGE =
+  "There’s no clear person in this photo—only background or objects. Step into the frame, face the camera with good lighting, then rescan so we can make your goose.";
+
+const NO_IMAGE_TRY_AGAIN_MESSAGE =
+  "We couldn’t get a goose picture back from the generator. Your face may not have been clear enough—try rescanning—or wait a moment and try again.";
 
 export async function POST(request: Request) {
   const apiKey = process.env.GEMINI_API_KEY?.trim();
@@ -443,10 +588,28 @@ export async function POST(request: Request) {
   const extracted = extractGeneratedImage(data);
   if (!extracted) {
     const finish = data.candidates?.[0]?.finishReason;
-    console.error("[goose-portrait] no image in response", finish, rawText.slice(0, 800));
+    const textParts = extractTextFromResponse(data);
+    console.error(
+      "[goose-portrait] no image in response",
+      finish,
+      textParts.slice(0, 300),
+      rawText.slice(0, 600),
+    );
+
+    const strictPerson = await checkPersonVisibleStrict(apiKey, mime, base64);
+    if (strictPerson === false) {
+      return NextResponse.json(
+        { code: "NO_HUMAN" as const, error: NO_IMAGE_NO_PERSON_MESSAGE },
+        { status: 422 },
+      );
+    }
+
     return NextResponse.json(
       {
-        error: "Model did not return an image. Try again or switch GEMINI_IMAGE_MODEL.",
+        error:
+          strictPerson === true
+            ? `The image model didn’t return a picture (finish: ${finish ?? "unknown"}). Try again, or set GEMINI_IMAGE_MODEL to another image-capable model in .env.local.`
+            : NO_IMAGE_TRY_AGAIN_MESSAGE,
         finishReason: finish,
       },
       { status: 502 },
