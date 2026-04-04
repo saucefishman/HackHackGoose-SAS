@@ -15,8 +15,13 @@ export default function GooseRunning({ radius = 90 }: GooseRunningProps) {
     >
       {/* Track circle */}
       <div
-        className="absolute rounded-full border-4 border-dashed border-goose-yellow opacity-30"
-        style={{ width: radius * 2, height: radius * 2 }}
+        className="absolute rounded-full"
+        style={{
+          width: radius * 2,
+          height: radius * 2,
+          border: "4px dashed #1a1a1a",
+          opacity: 0.25,
+        }}
       />
 
       {/* Orbiting goose */}

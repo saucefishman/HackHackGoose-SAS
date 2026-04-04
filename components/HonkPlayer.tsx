@@ -34,23 +34,35 @@ export default function HonkPlayer({ audioUrl, label = "Play My Honk" }: HonkPla
   return (
     <motion.button
       onClick={toggle}
-      whileHover={{ scale: 1.08 }}
-      whileTap={{ scale: 0.92 }}
-      className="flex items-center gap-3 px-5 py-3 bg-goose-yellow border-2 border-goose-dark rounded-2xl shadow-[3px_3px_0px_#2c2c1e] font-semibold text-goose-dark hover:bg-goose-orange hover:text-white transition-colors cursor-pointer"
+      whileHover={{ scale: 1.08, rotate: -2 }}
+      whileTap={{ scale: 0.92, rotate: 3 }}
+      transition={{ type: "spring", stiffness: 400, damping: 16 }}
+      className="flex items-center gap-3 px-6 py-3 cursor-pointer font-bold text-dark text-lg rounded-2xl"
+      style={{
+        background: playing ? "#ff1f7d" : "#00c8ff",
+        border: "3px solid #1a1a1a",
+        boxShadow: "5px 5px 0px #1a1a1a",
+        color: playing ? "white" : "#1a1a1a",
+        transition: "background 0.2s",
+      }}
     >
-      {/* Beak icon */}
-      <svg width="28" height="28" viewBox="0 0 28 28" fill="none">
-        <ellipse cx="14" cy="14" rx="11" ry="11" fill="white" stroke="#2c2c1e" strokeWidth="2" />
-        <path d="M10 13 L20 10 L10 17 Z" fill="#ff7a00" stroke="#2c2c1e" strokeWidth="1.2" strokeLinejoin="round" />
-        {playing && (
-          <>
-            <line x1="22" y1="10" x2="25" y2="8" stroke="#ff7a00" strokeWidth="2" strokeLinecap="round" />
-            <line x1="23" y1="14" x2="27" y2="14" stroke="#ff7a00" strokeWidth="2" strokeLinecap="round" />
-            <line x1="22" y1="18" x2="25" y2="20" stroke="#ff7a00" strokeWidth="2" strokeLinecap="round" />
-          </>
-        )}
-      </svg>
-      <span>{playing ? "HONKING... 🔊" : label}</span>
+      {/* Animated speaker */}
+      <span className="text-2xl">{playing ? "📢" : "🔊"}</span>
+      <span>{playing ? "HONKING... 🪿" : label}</span>
+
+      {/* Sound wave bars when playing */}
+      {playing && (
+        <div className="flex items-center gap-[3px] h-5">
+          {[4, 7, 5, 8, 4].map((h, i) => (
+            <motion.div
+              key={i}
+              className="w-[3px] rounded-full bg-white"
+              animate={{ height: [h, h * 2.5, h] }}
+              transition={{ duration: 0.45, repeat: Infinity, delay: i * 0.08 }}
+            />
+          ))}
+        </div>
+      )}
     </motion.button>
   );
 }
