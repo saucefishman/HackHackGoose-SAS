@@ -1,5 +1,5 @@
 import { NextRequest } from "next/server";
-import { supabase } from "@/lib/supabase";
+import { createClient } from "@/lib/supabase/server";
 
 export const runtime = "nodejs";
 
@@ -69,7 +69,7 @@ export async function POST(request: NextRequest) {
   }
 
   const audioFile = formData.get("audio");
-  const username = (formData.get("username") as string | null) ?? "";
+  const accessToken = (formData.get("accessToken") as string | null) ?? "";
   const photoDataUrl = (formData.get("photoDataUrl") as string | null) ?? "";
 
   if (!audioFile || !(audioFile instanceof Blob)) {
@@ -109,7 +109,7 @@ export async function POST(request: NextRequest) {
     },
   };
 
-  const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${apiKey}`;
+  const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`;
 
   let geminiResponse: Response;
   try {
@@ -149,30 +149,42 @@ export async function POST(request: NextRequest) {
   // Parse the JSON that Gemini returns
   let personality: GoosePersonality;
   try {
-    // Strip accidental markdown fences if Gemini adds them
-    const cleaned = rawText.replace(/^```(?:json)?\n?/, "").replace(/\n?```$/, "").trim();
+    // Strip markdown fences anywhere in the response
+    const cleaned = rawText
+      .replace(/```json\s*/gi, "")
+      .replace(/```\s*/g, "")
+      .trim();
     personality = JSON.parse(cleaned);
   } catch {
+    console.error("Raw Gemini text that failed to parse:\n", rawText);
     return Response.json(
       { error: "Failed to parse Gemini response as JSON", raw: rawText },
       { status: 502 }
     );
   }
 
-  // Persist to Supabase — upsert so re-submissions update the existing row
+  // Authenticate as the calling user so RLS allows the write
+  const supabase = await createClient();
+  if (accessToken) {
+    await supabase.auth.setSession({ access_token: accessToken, refresh_token: "" });
+  }
+
+  const { data: { user } } = await supabase.auth.getUser();
+
   const { error: dbError } = await supabase.from("goose_profiles").upsert(
     {
-      username: username || null,
+      user_id: user?.id ?? null,
       photo_data_url: photoDataUrl || null,
       personality,
     },
-    { onConflict: "username" }
+    { onConflict: "user_id" }
   );
 
   if (dbError) {
-    console.error("Supabase upsert failed:", dbError.message);
-    // Non-fatal — still return the personality so the app can continue
+    console.error("Supabase upsert failed:", dbError.message, dbError.details, dbError.hint);
+    return Response.json({ personality, dbError: dbError.message });
   }
 
+  console.log("Supabase upsert succeeded for user:", user?.id ?? "(unauthenticated)");
   return Response.json({ personality });
 }
