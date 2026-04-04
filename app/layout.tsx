@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Fredoka, Lilita_One } from "next/font/google";
+import NavBar from "@/components/NavBar";
 import "./globals.css";
 
 const fredoka = Fredoka({
@@ -26,7 +27,10 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" className={`${fredoka.variable} ${lilita.variable} h-full`}>
-      <body className="min-h-full flex flex-col">{children}</body>
+      <body className="min-h-full flex flex-col">
+        <NavBar />
+        {children}
+      </body>
     </html>
   );
 }
