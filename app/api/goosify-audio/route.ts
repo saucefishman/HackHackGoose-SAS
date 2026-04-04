@@ -30,7 +30,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: msg }, { status: 502 });
   }
 
-  return new Response(mp3Buffer, {
+  return new Response(mp3Buffer.buffer as ArrayBuffer, {
     headers: {
       "Content-Type": "audio/mpeg",
       "Content-Length": String(mp3Buffer.length),
