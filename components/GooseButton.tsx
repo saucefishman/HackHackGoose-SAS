@@ -10,19 +10,31 @@ interface GooseButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   size?: "sm" | "md" | "lg";
 }
 
-const variantClasses = {
-  primary:
-    "bg-goose-yellow text-goose-dark border-2 border-goose-dark hover:bg-goose-orange hover:text-white shadow-[4px_4px_0px_#2c2c1e]",
-  secondary:
-    "bg-goose-white text-goose-dark border-2 border-goose-dark hover:bg-goose-yellow shadow-[4px_4px_0px_#2c2c1e]",
-  ghost:
-    "bg-transparent text-goose-dark border-2 border-goose-dark hover:bg-goose-yellow",
+const variantStyles = {
+  primary: {
+    background: "#ffe600",
+    border: "3px solid #1a1a1a",
+    color: "#1a1a1a",
+    boxShadow: "5px 5px 0px #1a1a1a",
+  },
+  secondary: {
+    background: "white",
+    border: "3px solid #1a1a1a",
+    color: "#1a1a1a",
+    boxShadow: "5px 5px 0px #1a1a1a",
+  },
+  ghost: {
+    background: "transparent",
+    border: "3px solid #1a1a1a",
+    color: "#1a1a1a",
+    boxShadow: "none",
+  },
 };
 
 const sizeClasses = {
-  sm: "px-4 py-2 text-sm rounded-xl",
-  md: "px-6 py-3 text-base rounded-2xl",
-  lg: "px-8 py-4 text-xl rounded-2xl",
+  sm: "px-4 py-1.5 text-sm rounded-xl",
+  md: "px-6 py-2.5 text-base rounded-2xl",
+  lg: "px-8 py-3.5 text-xl rounded-2xl",
 };
 
 const GooseButton = forwardRef<HTMLButtonElement, GooseButtonProps>(
@@ -31,14 +43,22 @@ const GooseButton = forwardRef<HTMLButtonElement, GooseButtonProps>(
 
     return (
       <motion.div
-        whileHover={{ scale: 1.05 }}
-        whileTap={{ scale: 0.95, rotate: -2 }}
-        transition={{ type: "spring", stiffness: 400, damping: 17 }}
+        whileHover={{ scale: 1.06, rotate: -1.5 }}
+        whileTap={{
+          scale: 0.94,
+          rotate: 2,
+          boxShadow: "2px 2px 0px #1a1a1a",
+          x: 3,
+          y: 3,
+        }}
+        transition={{ type: "spring", stiffness: 500, damping: 18 }}
         className="inline-block"
+        style={variantStyles[variant]}
       >
         <Comp
           ref={ref}
-          className={`font-semibold cursor-pointer transition-colors duration-150 active:translate-x-[2px] active:translate-y-[2px] active:shadow-[2px_2px_0px_#2c2c1e] ${variantClasses[variant]} ${sizeClasses[size]} ${className}`}
+          className={`font-bold cursor-pointer block ${sizeClasses[size]} ${className}`}
+          style={{ background: "transparent", border: "none", color: "inherit" }}
           {...props}
         >
           {children}
