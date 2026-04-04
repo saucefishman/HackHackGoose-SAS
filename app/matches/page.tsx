@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useState, useRef, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { motion, useMotionValue, useTransform, animate, AnimatePresence } from "framer-motion";
 import GooseSVG from "@/components/GooseSVG";
@@ -23,6 +23,23 @@ interface MatchNotif {
 
 const HIDE_SWIPE_LEFT_VIDEO_KEY = "goose_hide_swipe_left_video";
 
+function logSwipeLeftVideoError(media: HTMLVideoElement) {
+  const err = media.error;
+  const code = err?.code ?? -1;
+  const label =
+    code === 1
+      ? "MEDIA_ERR_ABORTED"
+      : code === 2
+        ? "MEDIA_ERR_NETWORK (e.g. 404 — is the file in public/sounds/?)"
+        : code === 3
+          ? "MEDIA_ERR_DECODE"
+          : code === 4
+            ? "MEDIA_ERR_SRC_NOT_SUPPORTED (often wrong/missing codec — use H.264 + AAC in an .mp4 for browsers)"
+            : "unknown";
+  const src = media.currentSrc || media.src;
+  console.error("[swipe_left clip]", label, "MediaError.code=", code, "src=", src);
+}
+
 export default function MatchesPage() {
   const router = useRouter();
   const [profiles, setProfiles] = useState<GooseProfile[]>([]);
@@ -38,6 +55,10 @@ export default function MatchesPage() {
   const swipeLeftVideoRef = useRef<HTMLVideoElement | null>(null);
   const fahhhPassAudioRef = useRef<HTMLAudioElement | null>(null);
   const [showPassVideo, setShowPassVideo] = useState(false);
+  /** Bumps so `<video key=…>` remounts each pass; reused element stayed ended/paused and never refired `loadeddata`. */
+  const [passClipMountKey, setPassClipMountKey] = useState(0);
+  /** Set when `<video>` fires `onError` (e.g. missing `public/sounds/swipe_left.mp4`). */
+  const [passClipLoadFailed, setPassClipLoadFailed] = useState(false);
   const [hidePassVideoForever, setHidePassVideoForever] = useState(false);
 
   const x = useMotionValue(0);
@@ -126,16 +147,20 @@ export default function MatchesPage() {
     setPlaying(false);
   }
 
+  /** If playback didn’t start (cache / timing), nudge — prefer unmuted for MP4 audio. */
   useEffect(() => {
-    if (!showPassVideo) return;
-    const v = swipeLeftVideoRef.current;
-    if (!v) return;
-    v.currentTime = 0;
-    void v.play().catch((err) => {
-      console.warn("swipe_left.mp4:", err);
-      setShowPassVideo(false);
-    });
-  }, [showPassVideo]);
+    if (!showPassVideo || passClipLoadFailed) return;
+    const t = window.setTimeout(() => {
+      const v = swipeLeftVideoRef.current;
+      if (!v || !v.paused) return;
+      v.muted = false;
+      void v.play().catch(() => {
+        v.muted = true;
+        void v.play().catch((err) => console.warn("swipe_left fallback play:", err));
+      });
+    }, 150);
+    return () => clearTimeout(t);
+  }, [showPassVideo, passClipMountKey, passClipLoadFailed]);
 
   function closePassVideoOverlay() {
     swipeLeftVideoRef.current?.pause();
@@ -155,6 +180,15 @@ export default function MatchesPage() {
     setHidePassVideoForever(true);
     closePassVideoOverlay();
   }
+
+  const reenablePassVideoClip = useCallback(() => {
+    try {
+      localStorage.removeItem(HIDE_SWIPE_LEFT_VIDEO_KEY);
+    } catch {
+      /* ignore */
+    }
+    setHidePassVideoForever(false);
+  }, []);
 
   function playFahhhPassSound() {
     try {
@@ -183,6 +217,8 @@ export default function MatchesPage() {
       if (hidePassVideoForever) {
         playFahhhPassSound();
       } else {
+        setPassClipLoadFailed(false);
+        setPassClipMountKey((k) => k + 1);
         setShowPassVideo(true);
       }
     }
@@ -298,15 +334,49 @@ export default function MatchesPage() {
               className="flex w-full max-w-md flex-col items-center gap-4"
               onClick={(e) => e.stopPropagation()}
             >
-              {/* eslint-disable-next-line jsx-a11y/media-has-caption */}
-              <video
-                ref={swipeLeftVideoRef}
-                src={SOUNDS.swipeLeft}
-                preload="auto"
-                playsInline
-                className="max-h-[min(42vh,320px)] w-full rounded-2xl border-[3px] border-[#1a1a1a] shadow-[8px_8px_0_#1a1a1a]"
-                onEnded={closePassVideoOverlay}
-              />
+              {passClipLoadFailed ? (
+                <div
+                  className="flex min-h-[200px] w-full max-h-[min(42vh,320px)] flex-col items-center justify-center gap-3 rounded-2xl border-[3px] border-[#1a1a1a] bg-[#1a1a1a] px-4 py-8 shadow-[8px_8px_0_#1a1a1a]"
+                  role="alert"
+                >
+                  <span className="text-4xl" aria-hidden>
+                    🎬
+                  </span>
+                  <p className="text-center text-sm font-bold text-white">
+                    Clip file missing or won&apos;t load.
+                  </p>
+                  <p className="text-center text-xs font-medium text-white/75">
+                    Add <code className="rounded bg-white/10 px-1.5 py-0.5">public/sounds/swipe_left.mp4</code> (H.264 + AAC recommended). If the
+                    clip is off, pass uses <code className="rounded bg-white/10 px-1.5 py-0.5">FAHHH.mp3</code> only.
+                  </p>
+                </div>
+              ) : (
+                /* eslint-disable-next-line jsx-a11y/media-has-caption */
+                <video
+                  key={passClipMountKey}
+                  ref={swipeLeftVideoRef}
+                  src={SOUNDS.swipeLeft}
+                  preload="auto"
+                  playsInline
+                  className="max-h-[min(42vh,320px)] w-full rounded-2xl border-[3px] border-[#1a1a1a] shadow-[8px_8px_0_#1a1a1a] bg-black"
+                  onLoadedData={(e) => {
+                    const v = e.currentTarget;
+                    v.muted = false;
+                    v.currentTime = 0;
+                    void v.play().catch((err) => {
+                      console.warn("swipe_left unmuted play blocked, muted + FAHHH:", err);
+                      v.muted = true;
+                      void v.play().catch((e2) => console.warn("swipe_left play:", e2));
+                      playFahhhPassSound();
+                    });
+                  }}
+                  onError={(e) => {
+                    logSwipeLeftVideoError(e.currentTarget);
+                    setPassClipLoadFailed(true);
+                  }}
+                  onEnded={closePassVideoOverlay}
+                />
+              )}
               <p className="text-center text-sm font-semibold text-white/90">
                 Tap outside to skip · or use the buttons below
               </p>
@@ -411,6 +481,15 @@ export default function MatchesPage() {
         <p className="text-white/80 font-semibold text-sm mt-0.5">
           {profiles.length - index} goose{profiles.length - index !== 1 ? "es" : ""} left in the pond
         </p>
+        {hidePassVideoForever ? (
+          <button
+            type="button"
+            onClick={reenablePassVideoClip}
+            className="mt-2 text-xs font-bold underline text-white/95 hover:text-white"
+          >
+            Show pass clip again (video + FAHHH)
+          </button>
+        ) : null}
       </div>
 
       <div className="flex-1 flex flex-col items-center justify-center px-4 gap-6">
