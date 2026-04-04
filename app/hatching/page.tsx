@@ -58,7 +58,6 @@ export default function HatchingPage() {
           } else {
             const body = await res.json().catch(() => ({}));
             console.error("Audio analysis failed:", body.error, body.detail);
-            setError(body.error ?? "Something went wrong honk-wise.");
           }
         }
       } catch (err) {
@@ -75,7 +74,6 @@ export default function HatchingPage() {
     return () => {
       clearInterval(interval);
       clearInterval(stripeInterval);
-      clearTimeout(timeout);
     };
   }, [router]);
 
