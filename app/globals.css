@@ -1,24 +1,120 @@
 @import "tailwindcss";
 
 :root {
-  --background: #e8f5e9;
-  --foreground: #2c2c1e;
+  --bg: #fffbee;
+  --dark: #1a1a1a;
+  --pink: #ff1f7d;
+  --yellow: #ffe600;
+  --lime: #8aff3c;
+  --cyan: #00c8ff;
+  --orange: #ff6b00;
+  --purple: #c04bff;
+  --red: #ff3838;
+
+  --pink-light: #ffd6ea;
+  --yellow-light: #fff8b0;
+  --lime-light: #e8ff9e;
+  --cyan-light: #ccf5ff;
+  --orange-light: #ffe0c8;
+  --purple-light: #edd6ff;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --color-goose-yellow: #f5c842;
-  --color-goose-orange: #ff7a00;
-  --color-goose-white: #fdfdf5;
-  --color-goose-green: #5c8a3c;
-  --color-goose-blue: #5bb8f5;
-  --color-goose-dark: #2c2c1e;
+  --color-bg: var(--bg);
+  --color-dark: var(--dark);
+  --color-pink: var(--pink);
+  --color-yellow: var(--yellow);
+  --color-lime: var(--lime);
+  --color-cyan: var(--cyan);
+  --color-orange: var(--orange);
+  --color-purple: var(--purple);
+  --color-red: var(--red);
+  --color-pink-light: var(--pink-light);
+  --color-yellow-light: var(--yellow-light);
+  --color-lime-light: var(--lime-light);
+  --color-cyan-light: var(--cyan-light);
+  --color-orange-light: var(--orange-light);
+  --color-purple-light: var(--purple-light);
+  --font-display: var(--font-lilita);
   --font-sans: var(--font-fredoka);
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
+  background: var(--bg);
+  color: var(--dark);
   font-family: var(--font-fredoka), "Arial Rounded MT Bold", Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Dot pattern background */
+.dot-bg {
+  background-image: radial-gradient(circle, rgba(0, 0, 0, 0.08) 1.5px, transparent 1.5px);
+  background-size: 22px 22px;
+}
+
+/* Neo-brutalist card */
+.card {
+  background: white;
+  border: 3px solid var(--dark);
+  box-shadow: 6px 6px 0px var(--dark);
+}
+
+.card-pink {
+  background: var(--pink-light);
+  border: 3px solid var(--dark);
+  box-shadow: 6px 6px 0px var(--dark);
+}
+
+.card-yellow {
+  background: var(--yellow-light);
+  border: 3px solid var(--dark);
+  box-shadow: 6px 6px 0px var(--dark);
+}
+
+.card-lime {
+  background: var(--lime-light);
+  border: 3px solid var(--dark);
+  box-shadow: 6px 6px 0px var(--dark);
+}
+
+.card-cyan {
+  background: var(--cyan-light);
+  border: 3px solid var(--dark);
+  box-shadow: 6px 6px 0px var(--dark);
+}
+
+.card-purple {
+  background: var(--purple-light);
+  border: 3px solid var(--dark);
+  box-shadow: 6px 6px 0px var(--dark);
+}
+
+/* Wiggle on hover utility */
+@keyframes wiggle {
+  0%, 100% { transform: rotate(0deg); }
+  25% { transform: rotate(-3deg); }
+  75% { transform: rotate(3deg); }
+}
+
+/* Input */
+input[type="text"],
+input[type="password"] {
+  font-family: var(--font-fredoka), sans-serif;
+  background: white;
+  border: 3px solid var(--dark);
+  color: var(--dark);
+  border-radius: 12px;
+  padding: 10px 16px;
+  font-size: 1rem;
+  transition: box-shadow 0.15s;
+}
+
+input[type="text"]:focus,
+input[type="password"]:focus {
+  outline: none;
+  box-shadow: 4px 4px 0px var(--dark);
+}
+
+input::placeholder {
+  color: rgba(26, 26, 26, 0.35);
 }

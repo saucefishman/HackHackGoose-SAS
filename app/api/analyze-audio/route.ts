@@ -1,4 +1,5 @@
 import { NextRequest } from "next/server";
+import { supabase } from "@/lib/supabase";
 
 export const runtime = "nodejs";
 
@@ -68,6 +69,9 @@ export async function POST(request: NextRequest) {
   }
 
   const audioFile = formData.get("audio");
+  const username = (formData.get("username") as string | null) ?? "";
+  const photoDataUrl = (formData.get("photoDataUrl") as string | null) ?? "";
+
   if (!audioFile || !(audioFile instanceof Blob)) {
     return Response.json({ error: "Missing audio field" }, { status: 400 });
   }
@@ -153,6 +157,21 @@ export async function POST(request: NextRequest) {
       { error: "Failed to parse Gemini response as JSON", raw: rawText },
       { status: 502 }
     );
+  }
+
+  // Persist to Supabase — upsert so re-submissions update the existing row
+  const { error: dbError } = await supabase.from("goose_profiles").upsert(
+    {
+      username: username || null,
+      photo_data_url: photoDataUrl || null,
+      personality,
+    },
+    { onConflict: "username" }
+  );
+
+  if (dbError) {
+    console.error("Supabase upsert failed:", dbError.message);
+    // Non-fatal — still return the personality so the app can continue
   }
 
   return Response.json({ personality });

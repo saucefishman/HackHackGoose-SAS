@@ -16,19 +16,27 @@ const messages = [
   "We're generating your goose profile now...",
 ];
 
+const STRIPE_COLORS = ["#ff1f7d", "#ffe600", "#8aff3c", "#00c8ff", "#c04bff", "#ff6b00"];
+
 export default function HatchingPage() {
   const router = useRouter();
   const [messageIndex, setMessageIndex] = useState(0);
-  const [error, setError] = useState<string | null>(null);
+  const [stripeOffset, setStripeOffset] = useState(0);
 
   useEffect(() => {
     const interval = setInterval(() => {
       setMessageIndex((i) => (i + 1) % messages.length);
     }, 700);
 
+    const stripeInterval = setInterval(() => {
+      setStripeOffset((o) => (o + 1) % 60);
+    }, 30);
+
     async function analyzeAndNavigate() {
       try {
         const audioUrl = sessionStorage.getItem("goose_audio");
+        const username = sessionStorage.getItem("goose_username") ?? "";
+        const photoDataUrl = sessionStorage.getItem("goose_photo") ?? "";
 
         if (audioUrl) {
           // Fetch the blob from the blob URL captured in the form page
@@ -36,6 +44,8 @@ export default function HatchingPage() {
 
           const formData = new FormData();
           formData.append("audio", audioBlob, "honk.webm");
+          formData.append("username", username);
+          formData.append("photoDataUrl", photoDataUrl);
 
           const res = await fetch("/api/analyze-audio", {
             method: "POST",
@@ -64,61 +74,97 @@ export default function HatchingPage() {
 
     return () => {
       clearInterval(interval);
+      clearInterval(stripeInterval);
+      clearTimeout(timeout);
     };
   }, [router]);
 
   return (
-    <main className="min-h-screen bg-goose-green flex flex-col items-center justify-center gap-10 px-6">
-      {/* Animated title */}
-      <motion.h1
-        initial={{ opacity: 0, y: -20 }}
-        animate={{ opacity: 1, y: 0 }}
-        className="text-3xl md:text-4xl font-bold text-goose-yellow text-center drop-shadow-[2px_2px_0px_#2c2c1e]"
-      >
-        Hatching Your Goose... 🥚
-      </motion.h1>
+    <main
+      className="min-h-screen flex flex-col items-center justify-center gap-10 px-6 overflow-hidden relative"
+      style={{ background: "#fffbee" }}
+    >
+      {/* Animated candy-stripe background */}
+      <div
+        className="absolute inset-0 pointer-events-none opacity-20"
+        style={{
+          backgroundImage: `repeating-linear-gradient(
+            45deg,
+            #ff1f7d 0px,
+            #ff1f7d 10px,
+            #ffe600 10px,
+            #ffe600 20px,
+            #8aff3c 20px,
+            #8aff3c 30px,
+            #00c8ff 30px,
+            #00c8ff 40px,
+            #c04bff 40px,
+            #c04bff 50px,
+            #ff6b00 50px,
+            #ff6b00 60px
+          )`,
+          backgroundPosition: `${stripeOffset}px ${stripeOffset}px`,
+        }}
+      />
 
-      {/* Running goose */}
-      <GooseRunning radius={90} />
+      {/* Big egg card in center */}
+      <div className="relative z-10 flex flex-col items-center gap-8">
 
-      {/* Status text */}
-      <div className="h-10 flex items-center justify-center">
-        <AnimatePresence mode="wait">
-          <motion.p
-            key={messageIndex}
-            initial={{ opacity: 0, y: 6 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -6 }}
-            transition={{ duration: 0.3 }}
-            className="text-goose-white text-lg font-medium text-center"
-          >
-            {messages[messageIndex]}
-          </motion.p>
-        </AnimatePresence>
-      </div>
+        {/* Title */}
+        <motion.h1
+          initial={{ opacity: 0, y: -20, scale: 0.9 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          transition={{ type: "spring", stiffness: 200 }}
+          className="text-5xl md:text-6xl text-center"
+          style={{ fontFamily: "var(--font-lilita), Impact, sans-serif", color: "#c04bff", WebkitTextStroke: "2px #1a1a1a" }}
+        >
+          Hatching Your Goose... 🥚
+        </motion.h1>
 
-      {/* Error (non-blocking) */}
-      {error && (
-        <p className="text-red-300 text-sm text-center max-w-xs">
-          Honk analysis stumbled: {error} — proceeding with a mystery goose.
-        </p>
-      )}
+        {/* Running goose in a white card */}
+        <motion.div
+          initial={{ scale: 0.8, opacity: 0 }}
+          animate={{ scale: 1, opacity: 1 }}
+          transition={{ delay: 0.2 }}
+          className="card rounded-3xl p-8"
+          style={{ background: "white" }}
+        >
+          <GooseRunning radius={90} />
+        </motion.div>
 
-      {/* Progress dots */}
-      <div className="flex gap-2">
-        {[0, 1, 2, 3, 4, 5].map((i) => (
-          <motion.div
-            key={i}
-            className="w-3 h-3 rounded-full bg-goose-yellow"
-            animate={{ opacity: [0.3, 1, 0.3], scale: [0.8, 1.2, 0.8] }}
-            transition={{
-              duration: 1.2,
-              repeat: Infinity,
-              delay: i * 0.2,
-              ease: "easeInOut",
-            }}
-          />
-        ))}
+        {/* Status message */}
+        <div className="h-12 flex items-center justify-center">
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={messageIndex}
+              initial={{ opacity: 0, y: 10, scale: 0.9 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: -10, scale: 0.9 }}
+              transition={{ duration: 0.25 }}
+              className="px-5 py-2.5 rounded-full font-bold text-lg text-dark text-center"
+              style={{
+                background: STRIPE_COLORS[messageIndex % STRIPE_COLORS.length],
+                border: "3px solid #1a1a1a",
+                boxShadow: "4px 4px 0 #1a1a1a",
+              }}
+            >
+              {messages[messageIndex]}
+            </motion.div>
+          </AnimatePresence>
+        </div>
+
+        {/* Progress dots */}
+        <div className="flex gap-3">
+          {STRIPE_COLORS.map((color, i) => (
+            <motion.div
+              key={i}
+              className="w-4 h-4 rounded-full"
+              style={{ background: color, border: "2px solid #1a1a1a" }}
+              animate={{ scale: [0.8, 1.4, 0.8], y: [0, -6, 0] }}
+              transition={{ duration: 0.8, repeat: Infinity, delay: i * 0.13 }}
+            />
+          ))}
+        </div>
       </div>
     </main>
   );
