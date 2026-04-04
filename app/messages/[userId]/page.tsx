@@ -158,7 +158,10 @@ export default function ChatPage() {
 
   if (loading) {
     return (
-      <main className="min-h-screen flex items-center justify-center" style={{ background: "#fffbee" }}>
+      <main
+        className="min-h-screen flex items-center justify-center sm:pt-[calc(var(--navbar-h)+var(--navbar-offset))]"
+        style={{ background: "#fffbee" }}
+      >
         <motion.p
           animate={{ opacity: [0.4, 1, 0.4] }}
           transition={{ duration: 1.4, repeat: Infinity }}
@@ -172,7 +175,10 @@ export default function ChatPage() {
   }
 
   return (
-    <main className="min-h-screen flex flex-col" style={{ background: "#fffbee" }}>
+    <main
+      className="min-h-screen flex flex-col sm:pt-[calc(var(--navbar-h)+var(--navbar-offset))]"
+      style={{ background: "#fffbee" }}
+    >
 
       {/* Header */}
       <div
