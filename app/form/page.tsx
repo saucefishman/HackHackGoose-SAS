@@ -36,11 +36,8 @@ export default function FormPage() {
     }
   }, [recording, secondsLeft]);
 
-  // Clean up timer on unmount
   useEffect(() => {
-    return () => {
-      if (timerRef.current) clearInterval(timerRef.current);
-    };
+    return () => { if (timerRef.current) clearInterval(timerRef.current); };
   }, []);
 
   const startCamera = async () => {
@@ -71,19 +68,13 @@ export default function FormPage() {
   };
 
   const stopRecording = useCallback(() => {
-    if (timerRef.current) {
-      clearInterval(timerRef.current);
-      timerRef.current = null;
-    }
+    if (timerRef.current) { clearInterval(timerRef.current); timerRef.current = null; }
     mediaRecorderRef.current?.stop();
     setRecording(false);
   }, []);
 
   const toggleRecording = async () => {
-    if (recording) {
-      stopRecording();
-      return;
-    }
+    if (recording) { stopRecording(); return; }
 
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
@@ -94,20 +85,16 @@ export default function FormPage() {
 
       mr.onstop = async () => {
         stream.getTracks().forEach((t) => t.stop());
-        if (timerRef.current) {
-          clearInterval(timerRef.current);
-          timerRef.current = null;
-        }
+        if (timerRef.current) { clearInterval(timerRef.current); timerRef.current = null; }
 
         const rawBlob = new Blob(chunksRef.current, { type: "audio/webm" });
         setProcessing(true);
+        setAudioUrl(null);
         try {
           const gooseBlob = await goosifyAudio(rawBlob);
           setAudioUrl(URL.createObjectURL(gooseBlob));
         } catch (err) {
           console.error("Goosification failed:", err);
-          // fall back to raw audio so the user isn't left with nothing
-          setAudioUrl(URL.createObjectURL(rawBlob));
         } finally {
           setProcessing(false);
         }
@@ -118,13 +105,9 @@ export default function FormPage() {
       setRecording(true);
       setSecondsLeft(MAX_RECORDING_SECONDS);
 
-      // Countdown timer
       timerRef.current = setInterval(() => {
         setSecondsLeft((s) => {
-          if (s <= 1) {
-            if (timerRef.current) clearInterval(timerRef.current);
-            return 0;
-          }
+          if (s <= 1) { if (timerRef.current) clearInterval(timerRef.current); return 0; }
           return s - 1;
         });
       }, 1000);
@@ -136,34 +119,28 @@ export default function FormPage() {
   const handleSubmit = () => {
     if (typeof window !== "undefined") {
       sessionStorage.setItem("goose_photo", photoDataUrl ?? "");
+      // Prefer V2 (real goose), fall back to V1
       sessionStorage.setItem("goose_audio", audioUrl ?? "");
     }
     router.push("/hatching");
   };
 
+  const hasDone = !!audioUrl;
+
   return (
     <main className="min-h-screen bg-gradient-to-b from-goose-blue/30 to-goose-green/20 flex flex-col items-center px-6 py-10 gap-8">
-      <motion.div
-        initial={{ opacity: 0, y: -20 }}
-        animate={{ opacity: 1, y: 0 }}
-        className="text-center"
-      >
-        <h1 className="text-4xl font-bold text-goose-dark">
-          Let&apos;s Goose-ify You 🪿
-        </h1>
+      <motion.div initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} className="text-center">
+        <h1 className="text-4xl font-bold text-goose-dark">Let&apos;s Goose-ify You 🪿</h1>
         <p className="text-goose-dark/70 mt-1">We need a few things before we can unleash your inner goose.</p>
       </motion.div>
 
       <div className="w-full max-w-2xl flex flex-col md:flex-row gap-6">
         {/* Photo section */}
         <motion.div
-          initial={{ opacity: 0, x: -20 }}
-          animate={{ opacity: 1, x: 0 }}
-          transition={{ delay: 0.1 }}
+          initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.1 }}
           className="flex-1 bg-goose-white border-2 border-goose-dark rounded-2xl shadow-[4px_4px_0px_#2c2c1e] p-6 flex flex-col items-center gap-4"
         >
           <h2 className="text-xl font-bold text-goose-dark">📸 Your Goose Face</h2>
-
           <div className="w-full aspect-square border-4 border-dashed border-goose-yellow rounded-2xl overflow-hidden flex items-center justify-center bg-goose-blue/10 relative">
             {photoDataUrl ? (
               // eslint-disable-next-line @next/next/no-img-element
@@ -178,45 +155,30 @@ export default function FormPage() {
               </div>
             )}
           </div>
-
           {!photoDataUrl ? (
             cameraActive ? (
-              <GooseButton onClick={takePhoto} size="md">
-                <Camera size={18} className="inline mr-2" />
-                Snap! 📸
-              </GooseButton>
+              <GooseButton onClick={takePhoto} size="md"><Camera size={18} className="inline mr-2" />Snap! 📸</GooseButton>
             ) : (
-              <GooseButton onClick={startCamera} size="md">
-                <Camera size={18} className="inline mr-2" />
-                Take Photo
-              </GooseButton>
+              <GooseButton onClick={startCamera} size="md"><Camera size={18} className="inline mr-2" />Take Photo</GooseButton>
             )
           ) : (
             <GooseButton onClick={retakePhoto} variant="secondary" size="md">
-              <RotateCcw size={16} className="inline mr-2" />
-              Retake
+              <RotateCcw size={16} className="inline mr-2" />Retake
             </GooseButton>
           )}
-
-          {photoDataUrl && (
-            <p className="text-xs text-goose-green font-semibold">✓ Looking very goose-like!</p>
-          )}
+          {photoDataUrl && <p className="text-xs text-goose-green font-semibold">✓ Looking very goose-like!</p>}
         </motion.div>
 
         {/* Recording section */}
         <motion.div
-          initial={{ opacity: 0, x: 20 }}
-          animate={{ opacity: 1, x: 0 }}
-          transition={{ delay: 0.2 }}
+          initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.2 }}
           className="flex-1 bg-goose-white border-2 border-goose-dark rounded-2xl shadow-[4px_4px_0px_#2c2c1e] p-6 flex flex-col items-center gap-4"
         >
           <h2 className="text-xl font-bold text-goose-dark">🎙️ Your Honk</h2>
 
           <div className="text-center bg-goose-yellow/30 border-2 border-goose-yellow rounded-xl p-4">
             <p className="text-goose-dark font-medium text-sm leading-relaxed">
-              &ldquo;Say something a goose would say.<br />
-              Go on. <strong>HONK.</strong><br />
-              Tell us about yourself. In goose.&rdquo;
+              &ldquo;Say something a goose would say.<br />Go on. <strong>HONK.</strong><br />Tell us about yourself. In goose.&rdquo;
             </p>
           </div>
 
@@ -238,16 +200,8 @@ export default function FormPage() {
 
           <AnimatePresence mode="wait">
             {recording && (
-              <motion.div
-                key="recording"
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                className="flex flex-col items-center gap-1"
-              >
-                <p className="text-red-500 font-bold text-sm">
-                  🔴 Recording your honk...
-                </p>
+              <motion.div key="recording" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="flex flex-col items-center gap-1">
+                <p className="text-red-500 font-bold text-sm">🔴 Recording your honk...</p>
                 <p className={`text-xs font-mono font-semibold ${secondsLeft <= 5 ? "text-red-500" : "text-goose-dark/60"}`}>
                   {secondsLeft}s remaining
                 </p>
@@ -255,54 +209,32 @@ export default function FormPage() {
             )}
 
             {processing && (
-              <motion.p
-                key="processing"
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                className="text-goose-orange font-bold text-sm"
-              >
+              <motion.p key="processing" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="text-goose-orange font-bold text-sm">
                 🪿 Goosifying your voice...
               </motion.p>
             )}
 
-            {audioUrl && !recording && !processing && (
-              <motion.div
-                key="done"
-                initial={{ opacity: 0, y: 4 }}
-                animate={{ opacity: 1, y: 0 }}
-                className="flex flex-col items-center gap-2"
-              >
+            {hasDone && !recording && !processing && (
+              <motion.div key="done" initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} className="flex flex-col items-center gap-2">
                 <p className="text-xs text-goose-green font-semibold">✓ Honk captured & goosified!</p>
                 {/* eslint-disable-next-line jsx-a11y/media-has-caption */}
-                <audio src={audioUrl} controls className="w-full max-w-[180px] h-8" />
-                <button
-                  onClick={() => setAudioUrl(null)}
-                  className="text-xs text-goose-dark/50 underline cursor-pointer"
-                >
+                <audio src={audioUrl!} controls className="w-full max-w-[180px] h-8" />
+                <button onClick={() => setAudioUrl(null)} className="text-xs text-goose-dark/50 underline cursor-pointer">
                   Re-record
                 </button>
               </motion.div>
             )}
           </AnimatePresence>
 
-          {!audioUrl && !recording && !processing && (
-            <p className="text-xs text-goose-dark/50 text-center">
-              Press the mic — up to 30 seconds of pure honk
-            </p>
+          {!hasDone && !recording && !processing && (
+            <p className="text-xs text-goose-dark/50 text-center">Press the mic — up to 30 seconds of pure honk</p>
           )}
         </motion.div>
       </div>
 
       {/* Submit */}
-      <motion.div
-        initial={{ opacity: 0, y: 10 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.4 }}
-      >
-        <GooseButton size="lg" onClick={handleSubmit}>
-          Goose Me! 🪿
-        </GooseButton>
+      <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.4 }}>
+        <GooseButton size="lg" onClick={handleSubmit}>Goose Me! 🪿</GooseButton>
       </motion.div>
     </main>
   );
