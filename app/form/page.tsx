@@ -203,7 +203,7 @@ export default function FormPage() {
               >
                 <p className="text-xs text-goose-green font-semibold">✓ Honk captured!</p>
                 {/* eslint-disable-next-line jsx-a11y/media-has-caption */}
-                <audio src={audioUrl} controls className="w-full max-w-[180px] h-8" />
+                <audio src={audioUrl} controls className="w-full min-w-[300px] h-12" />
                 <button
                   onClick={() => setAudioUrl(null)}
                   className="text-xs text-goose-dark/50 underline cursor-pointer"
