@@ -38,13 +38,21 @@ const sizeClasses = {
 };
 
 const GooseButton = forwardRef<HTMLButtonElement, GooseButtonProps>(
-  ({ asChild = false, variant = "primary", size = "md", className = "", children, ...props }, ref) => {
+  ({ asChild = false, variant = "primary", size = "md", className = "", children, disabled, ...props }, ref) => {
     const Comp = asChild ? Slot : "button";
+
+    const activeStyle = variantStyles[variant];
+    const disabledStyle = {
+      background: "#d1d1d1",
+      border: "3px solid #999",
+      color: "#666",
+      boxShadow: "3px 3px 0px #999",
+    };
 
     return (
       <motion.div
-        whileHover={{ scale: 1.06, rotate: -1.5 }}
-        whileTap={{
+        whileHover={disabled ? {} : { scale: 1.06, rotate: -1.5 }}
+        whileTap={disabled ? {} : {
           scale: 0.94,
           rotate: 2,
           boxShadow: "2px 2px 0px #1a1a1a",
@@ -53,11 +61,12 @@ const GooseButton = forwardRef<HTMLButtonElement, GooseButtonProps>(
         }}
         transition={{ type: "spring", stiffness: 500, damping: 18 }}
         className="inline-block"
-        style={variantStyles[variant]}
+        style={disabled ? disabledStyle : activeStyle}
       >
         <Comp
           ref={ref}
-          className={`font-bold cursor-pointer block ${sizeClasses[size]} ${className}`}
+          disabled={disabled}
+          className={`font-bold block ${sizeClasses[size]} ${disabled ? "cursor-not-allowed" : "cursor-pointer"} ${className}`}
           style={{ background: "transparent", border: "none", color: "inherit" }}
           {...props}
         >
