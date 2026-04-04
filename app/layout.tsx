@@ -17,7 +17,7 @@ const lilita = Lilita_One({
 });
 
 export const metadata: Metadata = {
-  title: "MakeMeAGoose",
+  title: "Honk Me... Maybe?",
   description: "Find your flock. One honk at a time.",
 };
 

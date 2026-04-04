@@ -1,5 +1,6 @@
 "use client";
 
+import { useState, useEffect } from "react";
 import Link from "next/link";
 import { motion } from "framer-motion";
 import GooseSVG from "@/components/GooseSVG";
@@ -27,8 +28,20 @@ const DOTS = [
 
 const TITLE_COLORS = ["#ff1f7d", "#ff6b00", "#ffe600", "#8aff3c", "#00c8ff", "#c04bff", "#ff1f7d", "#ff6b00", "#ffe600", "#8aff3c", "#00c8ff", "#c04bff"];
 
+const TITLE = "Honk Me... Maybe?";
+const TYPE_SPEED = 70;          // ms per character
+const TOTAL_TYPE_TIME = TITLE.length * TYPE_SPEED;
+
 export default function Home() {
-  const titleChars = "MakeMeAGoose".split("");
+  const [charCount, setCharCount] = useState(0);
+
+  useEffect(() => {
+    if (charCount >= TITLE.length) return;
+    const id = setTimeout(() => setCharCount((c) => c + 1), TYPE_SPEED);
+    return () => clearTimeout(id);
+  }, [charCount]);
+
+  const visibleChars = TITLE.slice(0, charCount);
 
   return (
     <main className="min-h-screen flex flex-col items-center justify-between overflow-hidden relative dot-bg">
@@ -79,19 +92,21 @@ export default function Home() {
           <GooseSVG size={170} bodyColor="#fffde0" beakColor="#ff6b00" />
         </motion.div>
 
-        {/* Rainbow title - each letter a different color */}
-        <motion.div
-          initial={{ opacity: 0, scale: 0.7 }}
-          animate={{ opacity: 1, scale: 1 }}
-          transition={{ type: "spring", stiffness: 220, damping: 14, delay: 0.15 }}
+        {/* Typewriter rainbow title */}
+        <div
           className="flex flex-wrap justify-center leading-none"
-          style={{ gap: "0px" }}
+          style={{ gap: "0px", minHeight: "clamp(3rem, 10vw, 6rem)" }}
         >
-          {titleChars.map((char, i) => (
+          {visibleChars.split("").map((char, i) => (
             <motion.span
               key={i}
-              animate={{ y: [0, -6, 0] }}
-              transition={{ duration: 0.9, repeat: Infinity, delay: i * 0.07, ease: "easeInOut" }}
+              initial={{ opacity: 0, y: 12, scale: 0.6 }}
+              animate={{ opacity: 1, y: [0, -6, 0], scale: 1 }}
+              transition={{
+                opacity: { duration: 0.15 },
+                scale: { duration: 0.2 },
+                y: { duration: 0.9, repeat: Infinity, delay: i * 0.07, ease: "easeInOut" },
+              }}
               style={{
                 fontFamily: "var(--font-lilita), Impact, sans-serif",
                 fontSize: "clamp(2.8rem, 9vw, 5.5rem)",
@@ -104,7 +119,24 @@ export default function Home() {
               {char === " " ? "\u00A0" : char}
             </motion.span>
           ))}
-        </motion.div>
+          {/* Blinking cursor while typing */}
+          {charCount < TITLE.length && (
+            <motion.span
+              animate={{ opacity: [1, 0] }}
+              transition={{ duration: 0.5, repeat: Infinity }}
+              style={{
+                fontFamily: "var(--font-lilita), Impact, sans-serif",
+                fontSize: "clamp(2.8rem, 9vw, 5.5rem)",
+                color: TITLE_COLORS[charCount % TITLE_COLORS.length],
+                WebkitTextStroke: "2.5px #1a1a1a",
+                display: "inline-block",
+                lineHeight: 1,
+              }}
+            >
+              |
+            </motion.span>
+          )}
+        </div>
 
         {/* Subtitle chip */}
         <motion.div
