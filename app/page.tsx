@@ -1,9 +1,10 @@
 "use client";
 
-import Link from "next/link";
+import { useState, useEffect } from "react";
+import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
-import GooseSVG from "@/components/GooseSVG";
 import GooseButton from "@/components/GooseButton";
+import { createClient } from "@/lib/supabase/client";
 
 /* Rainbow color cycle for the confetti blobs */
 const BLOBS = [
@@ -27,8 +28,33 @@ const DOTS = [
 
 const TITLE_COLORS = ["#ff1f7d", "#ff6b00", "#ffe600", "#8aff3c", "#00c8ff", "#c04bff", "#ff1f7d", "#ff6b00", "#ffe600", "#8aff3c", "#00c8ff", "#c04bff"];
 
+const TITLE = "Honk Me... Maybe?";
+const TYPE_SPEED = 70;          // ms per character
+const TOTAL_TYPE_TIME = TITLE.length * TYPE_SPEED;
+
 export default function Home() {
-  const titleChars = "MakeMeAGoose".split("");
+  const router = useRouter();
+  const [charCount, setCharCount] = useState(0);
+
+  async function handleGetStarted() {
+    const supabase = createClient();
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) { router.push("/login"); return; }
+    const { data } = await supabase
+      .from("profiles")
+      .select("personality")
+      .eq("user_id", user.id)
+      .single();
+    router.push(data?.personality ? "/profile" : "/form");
+  }
+
+  useEffect(() => {
+    if (charCount >= TITLE.length) return;
+    const id = setTimeout(() => setCharCount((c) => c + 1), TYPE_SPEED);
+    return () => clearTimeout(id);
+  }, [charCount]);
+
+  const visibleChars = TITLE.slice(0, charCount);
 
   return (
     <main className="min-h-screen flex flex-col items-center justify-between overflow-hidden relative dot-bg">
@@ -65,33 +91,43 @@ export default function Home() {
       {/* Main content */}
       <div className="relative z-10 flex flex-col items-center justify-center flex-1 px-6 text-center gap-5 py-12">
 
-        {/* Bouncing goose */}
+        {/* Bouncing goose: glow z-0, mascot z-10 so the halo doesn’t tint the image */}
         <motion.div
           animate={{ y: [0, -18, 0], rotate: [0, -3, 3, 0] }}
           transition={{ duration: 1.8, repeat: Infinity, ease: "easeInOut" }}
-          className="relative"
+          className="relative isolate flex items-center justify-center"
         >
-          {/* Glow ring */}
           <div
-            className="absolute inset-0 rounded-full blur-xl -z-10 opacity-70"
-            style={{ background: "#ffe600", transform: "scale(1.4)" }}
+            aria-hidden
+            className="pointer-events-none absolute left-1/2 top-1/2 z-0 h-[min(120%,22rem)] w-[min(120%,22rem)] -translate-x-1/2 -translate-y-1/2 rounded-full opacity-70 blur-2xl"
+            style={{ background: "#ffe600" }}
           />
-          <GooseSVG size={170} bodyColor="#fffde0" beakColor="#ff6b00" />
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/mascot.png"
+            alt="Hack Hack Goose mascot"
+            width={280}
+            height={280}
+            className="relative z-10 h-[min(280px,85vw)] w-[min(280px,85vw)] object-contain select-none pointer-events-none"
+            draggable={false}
+          />
         </motion.div>
 
-        {/* Rainbow title - each letter a different color */}
-        <motion.div
-          initial={{ opacity: 0, scale: 0.7 }}
-          animate={{ opacity: 1, scale: 1 }}
-          transition={{ type: "spring", stiffness: 220, damping: 14, delay: 0.15 }}
+        {/* Typewriter rainbow title */}
+        <div
           className="flex flex-wrap justify-center leading-none"
-          style={{ gap: "0px" }}
+          style={{ gap: "0px", minHeight: "clamp(3rem, 10vw, 6rem)" }}
         >
-          {titleChars.map((char, i) => (
+          {visibleChars.split("").map((char, i) => (
             <motion.span
               key={i}
-              animate={{ y: [0, -6, 0] }}
-              transition={{ duration: 0.9, repeat: Infinity, delay: i * 0.07, ease: "easeInOut" }}
+              initial={{ opacity: 0, y: 12, scale: 0.6 }}
+              animate={{ opacity: 1, y: [0, -6, 0], scale: 1 }}
+              transition={{
+                opacity: { duration: 0.15 },
+                scale: { duration: 0.2 },
+                y: { duration: 0.9, repeat: Infinity, delay: i * 0.07, ease: "easeInOut" },
+              }}
               style={{
                 fontFamily: "var(--font-lilita), Impact, sans-serif",
                 fontSize: "clamp(2.8rem, 9vw, 5.5rem)",
@@ -104,7 +140,24 @@ export default function Home() {
               {char === " " ? "\u00A0" : char}
             </motion.span>
           ))}
-        </motion.div>
+          {/* Blinking cursor while typing */}
+          {charCount < TITLE.length && (
+            <motion.span
+              animate={{ opacity: [1, 0] }}
+              transition={{ duration: 0.5, repeat: Infinity }}
+              style={{
+                fontFamily: "var(--font-lilita), Impact, sans-serif",
+                fontSize: "clamp(2.8rem, 9vw, 5.5rem)",
+                color: TITLE_COLORS[charCount % TITLE_COLORS.length],
+                WebkitTextStroke: "2.5px #1a1a1a",
+                display: "inline-block",
+                lineHeight: 1,
+              }}
+            >
+              |
+            </motion.span>
+          )}
+        </div>
 
         {/* Subtitle chip */}
         <motion.div
@@ -124,8 +177,8 @@ export default function Home() {
           transition={{ delay: 0.5 }}
           className="mt-2"
         >
-          <GooseButton size="lg" asChild>
-            <Link href="/login">GET STARTED →</Link>
+          <GooseButton size="lg" onClick={handleGetStarted}>
+            GET STARTED →
           </GooseButton>
         </motion.div>
       </div>

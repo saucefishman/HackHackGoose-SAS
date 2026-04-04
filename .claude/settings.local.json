@@ -8,6 +8,8 @@
       "Bash(npm install:*)",
       "mcp__ide__getDiagnostics",
       "Bash(npm run:*)",
+      "Bash(ls \"C:\\\\Users\\\\arava\\\\downloads\\\\hackhackgoose\\\\hackhackgoose-sas\"/*.mp3)",
+      "Bash(ls \"C:\\\\Users\\\\arava\\\\downloads\\\\hackhackgoose\\\\hackhackgoose-sas\"/*.MP3)"
       "Bash(curl:*)"
     ]
   }
