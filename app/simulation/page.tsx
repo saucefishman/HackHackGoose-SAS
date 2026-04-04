@@ -1155,7 +1155,7 @@ export default function SimulationPage() {
                   ← Profile
                 </GooseButton>
                 <GooseButton onClick={() => window.location.reload()}>
-                  Rnn Again 🪿
+                  Run Again 🪿
                 </GooseButton>
               </div>
             </motion.div>
