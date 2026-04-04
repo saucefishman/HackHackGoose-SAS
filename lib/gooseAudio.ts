@@ -5,7 +5,9 @@
  * Returns a WAV Blob ready for URL.createObjectURL().
  */
 
-const GOOSE_SOUND = "/sounds/423346__kinoton__canada-geese-honks.wav";
+import { SOUNDS } from "./sounds";
+
+const GOOSE_SOUND = SOUNDS.gooseHonk;
 
 export async function goosifyAudio(userBlob: Blob): Promise<Blob> {
   // --- decode user audio ---

@@ -2,6 +2,8 @@
 
 :root {
   --navbar-h: 3.5rem;
+  /* Offset fixed nav from top of viewport (~10px) */
+  --navbar-offset: 0.625rem;
   --bg: #fffbee;
   --dark: #1a1a1a;
   --pink: #ff1f7d;
@@ -49,7 +51,7 @@ body {
 
 .site-nav {
   position: fixed;
-  top: 0;
+  top: var(--navbar-offset);
   left: 0;
   right: 0;
   background: transparent;
@@ -67,7 +69,7 @@ body {
   }
 
   main {
-    padding-top: var(--navbar-h);
+    padding-top: calc(var(--navbar-h) + var(--navbar-offset));
   }
 }
 
@@ -145,4 +147,52 @@ input[type="email"]:focus {
 
 input::placeholder {
   color: rgba(26, 26, 26, 0.35);
+}
+
+/* GooseDanceLoader: horizontal marquee (CSS avoids Framer transform conflicts) */
+@keyframes goose-loader-marquee {
+  from {
+    transform: translateX(100vw);
+  }
+  to {
+    transform: translateX(calc(-100% - 100vw));
+  }
+}
+
+@keyframes goose-loader-waddle {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  25% {
+    transform: rotate(5deg);
+  }
+  75% {
+    transform: rotate(-5deg);
+  }
+}
+
+/* One full crossing per iteration; GooseDanceLoader advances frame on animationend.
+   forwards: keep final translate (off-screen left) so the sprite doesn’t snap back to the layout
+   position for one frame when the animation ends (that snap read as “popping” on the left). */
+.goose-loader-marquee {
+  display: inline-flex;
+  animation: goose-loader-marquee 10s linear 1;
+  animation-fill-mode: forwards;
+  will-change: transform;
+}
+
+.goose-loader-waddle {
+  display: inline-flex;
+  animation: goose-loader-waddle 0.45s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .goose-loader-marquee {
+    animation-duration: 20s;
+  }
+
+  .goose-loader-waddle {
+    animation: none;
+  }
 }
