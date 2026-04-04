@@ -7,6 +7,31 @@
 
 const GOOSE_SOUND = "/sounds/423346__kinoton__canada-geese-honks.wav";
 
+/**
+ * Full pipeline: ElevenLabs speech-to-speech → old pitch/rate warp algorithm.
+ * Call this from client components instead of goosifyAudio() directly.
+ *
+ * @param userBlob  The raw audio recorded by the user.
+ * @param voiceId   ElevenLabs voice ID (defaults to server-side default).
+ */
+export async function goosifyAudioFull(userBlob: Blob, voiceId?: string): Promise<Blob> {
+  // Step 1: ElevenLabs speech-to-speech via API route
+  const form = new FormData();
+  form.append("audio", userBlob, "input.wav");
+  if (voiceId) form.append("voiceId", voiceId);
+
+  const res = await fetch("/api/goosify-audio", { method: "POST", body: form });
+  if (!res.ok) {
+    const msg = await res.text().catch(() => res.statusText);
+    throw new Error(`ElevenLabs step failed (${res.status}): ${msg}`);
+  }
+
+  const elevenLabsBlob = await res.blob();
+
+  // Step 2: old pitch/rate warp using the ElevenLabs output as the source
+  return goosifyAudio(elevenLabsBlob);
+}
+
 export async function goosifyAudio(userBlob: Blob): Promise<Blob> {
   // --- decode user audio ---
   const userAb = await userBlob.arrayBuffer();

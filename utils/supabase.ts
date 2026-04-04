@@ -32,6 +32,10 @@ export async function uploadAudio(blob: Blob, userId: string): Promise<string> {
   return uploadMedia(new Blob([blob], { type: "audio/wav" }), `${userId}/audio.wav`);
 }
 
+export async function uploadVoiceMessage(blob: Blob, senderId: string): Promise<string> {
+  return uploadMedia(new Blob([blob], { type: "audio/wav" }), `${senderId}/messages/${Date.now()}.wav`);
+}
+
 export async function upsertProfile(
   userId: string,
   photoUrl: string | null,

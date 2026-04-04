@@ -2,15 +2,22 @@
 
 import { useEffect, useState, useRef } from "react";
 import { useRouter } from "next/navigation";
-import { motion, useMotionValue, useTransform, animate } from "framer-motion";
+import { motion, useMotionValue, useTransform, animate, AnimatePresence } from "framer-motion";
 import GooseSVG from "@/components/GooseSVG";
 import GooseButton from "@/components/GooseButton";
 import { createClient } from "@/lib/supabase/client";
 
 interface GooseProfile {
   user_id: string;
+  name: string | null;
   goose_img: string | null;
   audio_url: string | null;
+}
+
+interface MatchNotif {
+  user_id: string;
+  name: string | null;
+  goose_img: string | null;
 }
 
 export default function MatchesPage() {
@@ -20,6 +27,9 @@ export default function MatchesPage() {
   const [loading, setLoading] = useState(true);
   const [myUserId, setMyUserId] = useState<string | null>(null);
   const [result, setResult] = useState<"like" | "pass" | null>(null);
+  const [matchNotif, setMatchNotif] = useState<MatchNotif | null>(null);
+  // track which user IDs I've already liked so the realtime handler can check instantly
+  const myLikesRef = useRef<Set<string>>(new Set());
   const audioRef = useRef<HTMLAudioElement | null>(null);
 
   const x = useMotionValue(0);
@@ -28,31 +38,77 @@ export default function MatchesPage() {
   const passOpacity = useTransform(x, [-100, -20], [1, 0]);
 
   useEffect(() => {
+    const supabase = createClient();
+    let channel: ReturnType<typeof supabase.channel> | null = null;
+
     async function load() {
-      const supabase = createClient();
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) { router.push("/login"); return; }
       setMyUserId(user.id);
 
-      // Get profiles of other users excluding self
-      const { data, error } = await supabase
-        .from("profiles")
-        .select("user_id, goose_img, audio_url")
-        .neq("user_id", user.id)
-        .not("goose_img", "is", null);
+      const [{ data: profileData }, { data: myLikes }] = await Promise.all([
+        supabase
+          .from("profiles")
+          .select("user_id, name, goose_img, audio_url")
+          .neq("user_id", user.id)
+          .not("goose_img", "is", null),
+        supabase
+          .from("swipes")
+          .select("swiped_id")
+          .eq("swiper_id", user.id)
+          .eq("direction", "like"),
+      ]);
 
-      if (error) console.error("Failed to load profiles:", error.message);
-      console.log("Loaded profiles:", data);
-      setProfiles(data ?? []);
+      myLikesRef.current = new Set((myLikes ?? []).map((r) => r.swiped_id as string));
+      setProfiles(profileData ?? []);
       setLoading(false);
+
+      // Realtime: someone liked me → check if it's mutual → notify
+      // Channel name includes userId to avoid StrictMode double-subscribe collisions
+      channel = supabase.channel(`incoming-likes-${user.id}`);
+      channel
+        .on(
+          "postgres_changes",
+          {
+            event: "INSERT",
+            schema: "public",
+            table: "swipes",
+            filter: `swiped_id=eq.${user.id}`,
+          },
+          async (payload) => {
+            const { swiper_id, direction } = payload.new as { swiper_id: string; direction: string };
+            if (direction !== "like") return;
+            if (!myLikesRef.current.has(swiper_id)) return;
+
+            const { data } = await supabase
+              .from("profiles")
+              .select("user_id, name, goose_img")
+              .eq("user_id", swiper_id)
+              .single();
+
+            if (data) setMatchNotif(data as MatchNotif);
+          }
+        )
+        .subscribe();
     }
+
     load();
+
+    return () => {
+      if (channel) supabase.removeChannel(channel);
+    };
   }, [router]);
 
   const current = profiles[index] ?? null;
 
+  function playSwipeSound(direction: "like" | "pass") {
+    const audio = new Audio(direction === "like" ? "/sounds/YAA.mp3" : "/sounds/FAHHH.mp3");
+    audio.play().catch(() => {});
+  }
+
   async function swipe(direction: "like" | "pass") {
     if (!current || !myUserId) return;
+    playSwipeSound(direction);
     setResult(direction);
 
     const supabase = createClient();
@@ -61,6 +117,27 @@ export default function MatchesPage() {
       swiped_id: current.user_id,
       direction,
     }, { onConflict: "swiper_id,swiped_id" });
+
+    if (direction === "like") {
+      myLikesRef.current.add(current.user_id);
+
+      // Check immediately if they already liked me back
+      const { data } = await supabase
+        .from("swipes")
+        .select("swiper_id")
+        .eq("swiper_id", current.user_id)
+        .eq("swiped_id", myUserId)
+        .eq("direction", "like")
+        .maybeSingle();
+
+      if (data) {
+        setMatchNotif({
+          user_id: current.user_id,
+          name: current.name,
+          goose_img: current.goose_img,
+        });
+      }
+    }
 
     await animate(x, direction === "like" ? 500 : -500, { duration: 0.3 });
     x.set(0);
@@ -119,6 +196,61 @@ export default function MatchesPage() {
   return (
     <main className="min-h-screen flex flex-col dot-bg" style={{ background: "#fffbee" }}>
 
+      {/* Mutual match overlay */}
+      <AnimatePresence>
+        {matchNotif && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-50 flex items-center justify-center p-6"
+            style={{ background: "rgba(0,0,0,0.7)" }}
+          >
+            <motion.div
+              initial={{ scale: 0.7, y: 40 }}
+              animate={{ scale: 1, y: 0 }}
+              exit={{ scale: 0.7, y: 40 }}
+              transition={{ type: "spring", stiffness: 300, damping: 22 }}
+              className="w-full max-w-sm rounded-3xl p-8 flex flex-col items-center gap-5 text-center"
+              style={{ background: "#fffbee", border: "4px solid #1a1a1a", boxShadow: "8px 8px 0 #1a1a1a" }}
+            >
+              <motion.p
+                animate={{ scale: [1, 1.08, 1] }}
+                transition={{ duration: 0.8, repeat: Infinity }}
+                className="text-4xl font-black"
+                style={{ fontFamily: "var(--font-lilita), Impact, sans-serif", color: "#ff1f7d", WebkitTextStroke: "1.5px #1a1a1a" }}
+              >
+                IT&apos;S A MATCH! 🪿🪿
+              </motion.p>
+
+              <div
+                className="w-28 h-28 rounded-2xl overflow-hidden flex items-center justify-center"
+                style={{ border: "3px solid #1a1a1a", background: "#ccf5ff" }}
+              >
+                {matchNotif.goose_img
+                  // eslint-disable-next-line @next/next/no-img-element
+                  ? <img src={matchNotif.goose_img} alt="match" className="w-full h-full object-cover" />
+                  : <GooseSVG size={64} />
+                }
+              </div>
+
+              <p className="font-bold text-xl" style={{ color: "#1a1a1a" }}>
+                {matchNotif.name ?? "Unnamed Goose"} honked back! 🎉
+              </p>
+
+              <div className="flex flex-col gap-3 w-full">
+                <GooseButton onClick={() => { setMatchNotif(null); router.push(`/messages/${matchNotif.user_id}`); }}>
+                  Start Honking 🔊
+                </GooseButton>
+                <GooseButton variant="secondary" onClick={() => setMatchNotif(null)}>
+                  Keep Swiping
+                </GooseButton>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
       {/* Header */}
       <div
         className="px-6 py-5 text-center"
@@ -160,9 +292,9 @@ export default function MatchesPage() {
             dragConstraints={{ left: 0, right: 0 }}
             dragElastic={0.9}
             onDragEnd={(_, info) => {
-              if (info.offset.x > 100) swipe("like");
-              else if (info.offset.x < -100) swipe("pass");
-              else animate(x, 0, { type: "spring", stiffness: 300, damping: 25 });
+              if (info.offset.x > 100) void swipe("like");
+              else if (info.offset.x < -100) void swipe("pass");
+              else void animate(x, 0, { type: "spring", stiffness: 300, damping: 25 });
             }}
             className="absolute inset-0 rounded-3xl flex flex-col overflow-hidden cursor-grab active:cursor-grabbing"
           >
@@ -180,7 +312,7 @@ export default function MatchesPage() {
               HISS 🚫
             </motion.div>
 
-            {/* Goose image — full card */}
+            {/* Goose image */}
             <div className="flex-1 relative flex items-center justify-center overflow-hidden" style={{ background: "#ccf5ff" }}>
               {current.goose_img ? (
                 // eslint-disable-next-line @next/next/no-img-element
@@ -194,7 +326,6 @@ export default function MatchesPage() {
                 <GooseSVG size={160} />
               )}
 
-              {/* Floating honk button */}
               {current.audio_url && (
                 <button
                   onClick={(e) => { e.stopPropagation(); void playHonk(); }}
@@ -212,7 +343,7 @@ export default function MatchesPage() {
         <div className="flex gap-6 items-center">
           <motion.button
             whileTap={{ scale: 0.88 }}
-            onClick={() => swipe("pass")}
+            onClick={() => void swipe("pass")}
             className="w-16 h-16 rounded-full flex items-center justify-center text-2xl font-bold cursor-pointer"
             style={{ background: "#ff1f7d", border: "3px solid #1a1a1a", boxShadow: "4px 4px 0 #1a1a1a", color: "white" }}
           >
@@ -221,7 +352,7 @@ export default function MatchesPage() {
 
           <motion.button
             whileTap={{ scale: 0.88 }}
-            onClick={() => swipe("like")}
+            onClick={() => void swipe("like")}
             className="w-16 h-16 rounded-full flex items-center justify-center text-2xl font-bold cursor-pointer"
             style={{ background: "#8aff3c", border: "3px solid #1a1a1a", boxShadow: "4px 4px 0 #1a1a1a" }}
           >

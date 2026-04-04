@@ -243,6 +243,9 @@ export default function ProfilePage() {
           <GooseButton onClick={() => router.push("/matches")}>
             Find My Flock →
           </GooseButton>
+          <GooseButton onClick={() => router.push("/messages")}>
+            Honk Inbox 🪿
+          </GooseButton>
         </motion.div>
       </div>
     </main>
